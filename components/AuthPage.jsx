@@ -15,8 +15,14 @@ import {
 } from 'lucide-react';
 import { AuthContext } from '@/components/providers/AuthProvider';
 import BrandMark from '@/components/ui/BrandMark';
+import MotionAtmosphere from '@/components/ui/MotionAtmosphere';
 
 const cn = (...classes) => classes.filter(Boolean).join(' ');
+
+const revealUp = {
+  hidden: { opacity: 0, y: 22, filter: 'blur(7px)' },
+  visible: { opacity: 1, y: 0, filter: 'blur(0px)' },
+};
 
 /* ── Password field ──────────────────────────────── */
 const PasswordField = ({ value, onChange }) => {
@@ -139,13 +145,14 @@ const AuthPage = ({ mode }) => {
   };
 
   return (
-    <main className="min-h-screen" style={{ background: 'var(--bg)', color: 'var(--text-1)' }}>
-      <div className="grid min-h-screen lg:grid-cols-[45%_55%]">
+    <main className="relative min-h-screen overflow-hidden" style={{ background: 'var(--bg)', color: 'var(--text-1)' }}>
+      <MotionAtmosphere />
+      <div className="relative z-10 grid min-h-screen lg:grid-cols-[45%_55%]">
 
         {/* ── LEFT COLUMN — editorial panel ── */}
         <section
-          className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12"
-          style={{ background: 'var(--surface)', borderRight: '1px solid var(--border)' }}
+          className="glass-panel relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12"
+          style={{ borderRight: '1px solid var(--border)' }}
         >
           {/* Background red corner glow */}
           <div
@@ -164,6 +171,16 @@ const AuthPage = ({ mode }) => {
               backgroundSize: '40px 40px',
             }}
           />
+          <motion.div
+            className="motion-orbit right-[-7rem] top-[22%] h-72 w-72 opacity-60"
+            animate={{ rotate: 360 }}
+            transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
+          />
+          <motion.div
+            className="motion-orbit bottom-[14%] left-[-8rem] h-56 w-56 opacity-35"
+            animate={{ rotate: -360 }}
+            transition={{ duration: 34, repeat: Infinity, ease: 'linear' }}
+          />
 
           {/* Top: BrandMark */}
           <div className="relative z-10">
@@ -172,23 +189,27 @@ const AuthPage = ({ mode }) => {
 
           {/* Center: editorial text block */}
           <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.7, ease: 'easeOut' }}
+            initial="hidden"
+            animate="visible"
+            transition={{ staggerChildren: 0.12, delayChildren: 0.12 }}
             className="relative z-10 flex-1 flex flex-col justify-center py-12"
           >
             {/* Section label */}
-            <p className="label mb-6">The Creator's OS</p>
+            <motion.p variants={revealUp} transition={{ duration: 0.6 }} className="label mb-6">The Creator's OS</motion.p>
 
             {/* Big stacked editorial text */}
             <div className="space-y-0 leading-none">
-              <p
+              <motion.p
+                variants={revealUp}
+                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                 className="font-display gradient-text-red block"
                 style={{ fontSize: 'clamp(4.5rem, 8vw, 7rem)', lineHeight: 0.95 }}
               >
                 GROW.
-              </p>
-              <p
+              </motion.p>
+              <motion.p
+                variants={revealUp}
+                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                 className="font-display block"
                 style={{
                   fontSize: 'clamp(4.5rem, 8vw, 7rem)',
@@ -197,8 +218,10 @@ const AuthPage = ({ mode }) => {
                 }}
               >
                 CREATE.
-              </p>
-              <p
+              </motion.p>
+              <motion.p
+                variants={revealUp}
+                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                 className="font-display block"
                 style={{
                   fontSize: 'clamp(4.5rem, 8vw, 7rem)',
@@ -207,11 +230,11 @@ const AuthPage = ({ mode }) => {
                 }}
               >
                 DOMINATE.
-              </p>
+              </motion.p>
             </div>
 
             {/* Feature dot list */}
-            <div className="mt-8 flex flex-wrap gap-x-3 gap-y-1">
+            <motion.div variants={revealUp} transition={{ duration: 0.65 }} className="mt-8 flex flex-wrap gap-x-3 gap-y-1">
               {[
                 'Script Writer',
                 'Idea Engine',
@@ -232,7 +255,7 @@ const AuthPage = ({ mode }) => {
                   )}
                 </React.Fragment>
               ))}
-            </div>
+            </motion.div>
           </motion.div>
 
           {/* Bottom: social proof + feature icons */}
@@ -259,13 +282,13 @@ const AuthPage = ({ mode }) => {
         {/* ── RIGHT COLUMN — form ── */}
         <section
           className="flex min-h-screen items-center justify-center px-6 py-12"
-          style={{ background: 'var(--bg)' }}
+          style={{ background: 'transparent' }}
         >
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="w-full max-w-sm"
+            className="glass-panel-strong interactive-card w-full max-w-sm overflow-hidden rounded-2xl p-6 sm:p-7"
           >
             {/* Mobile: BrandMark */}
             <div className="mb-10 lg:hidden">
@@ -339,7 +362,7 @@ const AuthPage = ({ mode }) => {
                 disabled={submitting}
                 whileHover={{ scale: submitting ? 1 : 1.01 }}
                 whileTap={{ scale: submitting ? 1 : 0.98 }}
-                className="group mt-2 flex w-full items-center justify-center gap-2.5 rounded-xl py-4 font-sans font-extrabold text-base text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60"
+                className="magnetic-button group mt-2 flex w-full items-center justify-center gap-2.5 rounded-xl py-4 font-sans text-base font-extrabold text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60"
                 style={{
                   background: 'var(--accent)',
                   boxShadow: '0 0 20px rgba(255,51,51,0.3)',

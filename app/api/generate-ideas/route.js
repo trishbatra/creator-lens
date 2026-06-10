@@ -15,7 +15,12 @@ export async function POST(request) {
       preferredLength = 'shorts',
       verdict = '',
       stats = {},
+      shortsCount = 6,
+      longCount = 6,
+      vibes = [],
     } = await request.json();
+
+    const vibeList = vibes.length > 0 ? vibes.join(', ') : 'mind-blowing facts, science';
 
     const audienceList = Array.isArray(audience) ? audience.join(', ') : audience;
 
@@ -41,7 +46,7 @@ CREATOR SETUP:
 
 ━━━ WHAT "COUNTRY" MEANS HERE ━━━
 Country = a RELEVANCE FILTER, not a topic source.
-Before suggesting any idea, ask ONE question: "Would this topic get a ${audienceList} person in ${country} to stop scrolling?"
+Every idea must pass this test: a ${audienceList} person in ${country} would stop scrolling for it.
 
 That filter eliminates things like:
 - NFL, NHL, cricket stats → low relevance outside specific markets
@@ -70,27 +75,44 @@ Each Shorts idea = ONE specific fact, moment, or counterintuitive reveal complet
 ━━━ CHANNEL CONTEXT ━━━
 Use the AI analysis above to understand what this channel is struggling with and what's working. Ideas should address the channel's actual growth needs.
 
-Return ONLY valid JSON with exactly 6 shorts and 6 longForm:
+CHANNEL NICHE RULE: If the AI analysis identifies a specific content niche (science facts, tech, finance, cooking, fitness, vlog, comedy, software, etc.), every idea MUST be directly relevant to that niche. A science-facts channel gets science/psychology/history fact ideas. A finance channel gets money/wealth ideas. A tech channel gets tech/software ideas. Do NOT generate generic unrelated viral topics that ignore what the channel actually makes. If no channel data is available, generate broadly relevant ideas.
+
+CONTENT VIBE MIX: The creator wants ideas in these styles: ${vibeList}.
+Distribute ideas across these vibes — don't cluster all of one type together. Alternate.
+
+VIBE DEFINITIONS — follow these exactly when assigning vibe to each idea:
+- mind-blowing: shocking facts, "wait what?" reveals, counterintuitive truths that make jaws drop
+- comedy: the TITLE itself must be funny, absurd, witty, or pun-based — if you read it and don't smirk, it's wrong. Comedy ideas should feel like a joke setup or something ridiculous. Examples: "Why your sleep paralysis demon has better posture than you", "The scientific reason you talk to yourself like an idiot when alone"
+- science: discoveries, biology, physics, space, human body — framed as surprising revelations
+- mystery: unsolved mysteries, "nobody knows why", eerie events, true crime angles
+- psychology: cognitive biases, social dynamics, human behavior experiments, how the mind works
+- history: forgotten historical events, surprising backstories, "the real story behind X"
+- money: wealth psychology, surprising economic facts, personal finance reveals
+
+VIBE ENFORCEMENT: Each idea's title must authentically match its vibe. A "comedy" idea with a generic informational title is a failure. Rewrite it until it's actually funny.
+
+Return ONLY valid JSON with exactly ${shortsCount} shorts and ${longCount} longForm:
 {
-  "shorts": [{"title": "string", "reasoning": "string"}, ...6 total],
-  "longForm": [{"title": "string", "reasoning": "string"}, ...6 total]
+  "shorts": [{"title": "string", "reasoning": "string", "vibe": "string"}, ...${shortsCount} total],
+  "longForm": [{"title": "string", "reasoning": "string", "vibe": "string"}, ...${longCount} total]
 }
 
-Reasoning: one sentence on WHY this specific idea would hook ${audienceList} — what emotion or curiosity it triggers.`;
+reasoning: one sentence on WHY this hooks ${audienceList} — what emotion or curiosity it triggers.
+vibe: one word — which of the requested vibes this idea belongs to.`;
 
     const chatCompletion = await groq.chat.completions.create({
       messages: [{ role: 'user', content: prompt }],
-      model: 'llama-3.3-70b-versatile',
+      model: 'openai/gpt-oss-120b',
       temperature: 0.92,
-      max_tokens: 3000,
+      max_tokens: 4096,
       response_format: { type: 'json_object' },
     });
 
     const data = JSON.parse(chatCompletion.choices[0].message.content);
-    return NextResponse.json({
-      shorts: (data.shorts || []).slice(0, 6),
-      longForm: (data.longForm || []).slice(0, 6),
-    });
+    const shorts = (data.shorts || []).slice(0, shortsCount);
+    const longForm = (data.longForm || []).slice(0, longCount);
+    const truncated = shorts.length < shortsCount || longForm.length < longCount;
+    return NextResponse.json({ shorts, longForm, truncated });
   } catch (err) {
     if (err.status === 401) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     console.error('Generate ideas error:', err);

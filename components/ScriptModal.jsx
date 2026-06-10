@@ -13,15 +13,47 @@ import {
   Languages,
   Loader2,
   PenLine,
+  RefreshCcw,
   Sparkles,
-  TimerReset,
   Wand2,
   X,
+  Zap,
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import ToggleGroup from '@/components/ui/ToggleGroup';
+import ScriptEditor from '@/components/ScriptEditor';
 
 const cn = (...classes) => classes.filter(Boolean).join(' ');
+
+const parseScriptSection = text => {
+  const lines = (text || '').split('\n');
+  let inScript = false;
+  const result = [];
+  for (const line of lines) {
+    if (line.startsWith('## SCRIPT')) { inScript = true; continue; }
+    if (line.startsWith('## ') && !line.startsWith('## SCRIPT')) { inScript = false; continue; }
+    if (inScript) result.push(line);
+  }
+  return result.join('\n').trim();
+};
+
+const replaceScriptSection = (fullText, newScript) => {
+  const lines = (fullText || '').split('\n');
+  const out = [];
+  let inScript = false;
+  let replaced = false;
+  for (const line of lines) {
+    if (line.startsWith('## SCRIPT')) {
+      inScript = true;
+      out.push(line);
+      if (!replaced) { out.push(newScript); replaced = true; }
+      continue;
+    }
+    if (line.startsWith('## ') && inScript) { inScript = false; out.push(line); continue; }
+    if (!inScript) out.push(line);
+  }
+  return out.join('\n');
+};
 
 const formatSecs = s =>
   s < 60 ? `${s}s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -37,120 +69,126 @@ const durationAdvice = (s, isLong) => {
   return { text: 'Too long — viewers will drop off', color: '#FF5555', dot: '#FF5555' };
 };
 
+export const stripToSpokenOnly = text => {
+  if (!text) return '';
+  const lines = text.split('\n');
+  let inScript = false;
+  const result = [];
+  for (const line of lines) {
+    if (line.startsWith('## SCRIPT')) { inScript = true; continue; }
+    if (line.startsWith('## ') && !line.startsWith('## SCRIPT')) { inScript = false; continue; }
+    if (inScript && line.trim() && line.trim() !== '---') {
+      result.push(line.replace(/\*\*(.*?)\*\*/g, '$1').trim());
+    }
+  }
+  if (result.length > 0) return result.join('\n').trim();
+  // fallback for old format
+  return (text || '')
+    .split('\n')
+    .filter(l => {
+      const t = l.trim();
+      return t && t !== '---' && !l.startsWith('> ') && !l.startsWith('## ') && !/^Hook \d/i.test(t);
+    })
+    .map(l => l.replace(/\*\*(.*?)\*\*/g, '$1').trim())
+    .filter(Boolean)
+    .join('\n')
+    .trim();
+};
+
 export const stripMarkdown = text =>
   (text || '')
     .split('\n')
-    .filter(
-      l =>
-        !l.startsWith('> Delivery:') &&
-        !l.startsWith('> Visual:') &&
-        l.trim() !== '---',
-    )
+    .filter(l => !l.startsWith('> Delivery:') && !l.startsWith('> Visual:') && l.trim() !== '---')
     .join('\n')
     .replace(/\*\*(.*?)\*\*/g, '$1')
     .replace(/^#+\s/gm, '')
     .replace(/^>\s*/gm, '')
     .trim();
 
-const renderBoldLine = (line, i) => {
-  const parts = [];
-  let lastIdx = 0;
-  let k = 0;
-  const boldRe = /\*\*(.*?)\*\*/g;
-  let m;
-  while ((m = boldRe.exec(line)) !== null) {
-    if (m.index > lastIdx) parts.push(<span key={k++}>{line.slice(lastIdx, m.index)}</span>);
-    parts.push(
-      <mark
-        key={k++}
-        className="rounded-sm px-0.5 font-bold not-italic"
-        style={{ background: 'rgba(255,51,51,0.2)', color: 'var(--text-1)' }}
-      >
-        {m[1]}
-      </mark>,
-    );
-    lastIdx = m.index + m[0].length;
-  }
-  if (lastIdx < line.length) parts.push(<span key={k++}>{line.slice(lastIdx)}</span>);
-  return (
-    <p key={i} className="leading-7">
-      {parts.length ? parts : line}
-    </p>
-  );
-};
-
 export const renderScript = text => {
   if (!text) return null;
+  let section = '';
+
   return text.split('\n').map((line, i) => {
-    if (line.trim() === '') return <div key={i} className="h-2" />;
+    if (line.trim() === '') return <div key={i} className="h-3" />;
+
     if (line.trim() === '---')
-      return (
-        <hr key={i} className="my-4" style={{ borderColor: 'var(--border)' }} />
-      );
+      return <hr key={i} className="my-5" style={{ borderColor: 'var(--border)' }} />;
 
-    if (line.startsWith('## '))
+    if (line.startsWith('## ')) {
+      section = line.slice(3).trim();
+      const isDirection = section === 'DIRECTION';
       return (
         <p
           key={i}
-          className="mb-2 mt-6 font-mono uppercase tracking-[0.2em]"
-          style={{ fontSize: '10px', color: 'var(--accent)' }}
+          className="mb-2 mt-7 font-mono uppercase tracking-[0.22em] first:mt-0"
+          style={{ fontSize: '9px', color: isDirection ? 'var(--text-3)' : 'var(--accent)' }}
         >
-          {line.slice(3)}
+          {section}
         </p>
       );
-    if (line.startsWith('### '))
-      return (
-        <p
-          key={i}
-          className="mb-1 mt-4 text-xs font-bold"
-          style={{ color: 'var(--accent-hover)' }}
-        >
-          {line.slice(4)}
-        </p>
-      );
+    }
 
-    if (line.startsWith('> Delivery:'))
+    // DIRECTION section — parse labeled lines and bullet points
+    if (section === 'DIRECTION') {
+      if (line.startsWith('- ')) {
+        return (
+          <p key={i} className="mb-1 pl-3 text-xs leading-5" style={{ color: 'var(--text-3)', borderLeft: '2px solid var(--border)' }}>
+            {line.slice(2)}
+          </p>
+        );
+      }
+      const colonIdx = line.indexOf(':');
+      if (colonIdx > 0 && colonIdx < 20) {
+        const label = line.slice(0, colonIdx).trim();
+        const value = line.slice(colonIdx + 1).trim();
+        if (value) return (
+          <p key={i} className="mb-2 text-xs leading-5">
+            <span className="mr-2 font-mono font-bold uppercase" style={{ fontSize: '9px', color: 'var(--text-3)', letterSpacing: '0.1em' }}>{label}</span>
+            <span style={{ color: 'var(--text-2)' }}>{value}</span>
+          </p>
+        );
+      }
       return (
-        <p
-          key={i}
-          className="mb-0.5 mt-1 flex items-start gap-1.5 text-[11px] font-semibold"
-          style={{ color: 'var(--text-3)' }}
-        >
-          <span className="mt-0.5 shrink-0">🎙</span>
-          <span>{line.slice(12)}</span>
+        <p key={i} className="mb-1 text-xs leading-5" style={{ color: 'var(--text-3)' }}>{line}</p>
+      );
+    }
+
+    // HOOK section — prominent
+    if (section === 'HOOK') {
+      return (
+        <p key={i} className="text-base font-semibold leading-relaxed" style={{ color: 'var(--text-1)' }}>
+          {line}
         </p>
       );
+    }
 
-    if (line.startsWith('> Visual:'))
-      return (
-        <p
-          key={i}
-          className="mb-2 mt-0.5 flex items-start gap-1.5 text-[11px] font-semibold"
-          style={{ color: 'rgba(251,146,60,0.8)' }}
-        >
-          <span className="mt-0.5 shrink-0">👁</span>
-          <span>{line.slice(10)}</span>
-        </p>
-      );
-
-    if (line.startsWith('> '))
-      return (
-        <p
-          key={i}
-          className="my-1 pl-3 text-xs"
-          style={{ borderLeft: '2px solid var(--border)', color: 'var(--text-3)' }}
-        >
-          {line.slice(2)}
-        </p>
-      );
-
-    return renderBoldLine(line, i);
+    // SCRIPT section — natural paragraph text
+    return (
+      <p key={i} className="text-sm leading-7" style={{ color: 'var(--text-1)' }}>
+        {line}
+      </p>
+    );
   });
 };
+
+const HOOK_ANGLES = [
+  { label: 'Shock', emoji: '🔥' },
+  { label: 'Curiosity', emoji: '🤔' },
+  { label: 'Relatable', emoji: '👤' },
+  { label: 'Stats', emoji: '📊' },
+  { label: 'Humor', emoji: '😂' },
+];
 
 const ScriptModal = ({
   activeIdea,
   closeScriptModal,
+  hookOptions,
+  setHookOptions,
+  selectedHook,
+  setSelectedHook,
+  handleGenerateHooks,
+  isGeneratingHooks,
   generatedScript,
   setGeneratedScript,
   scriptPrefs,
@@ -162,6 +200,9 @@ const ScriptModal = ({
   onGoToEdit,
 }) => {
   const [showDownload, setShowDownload] = useState(false);
+  const [copiedSpoken, setCopiedSpoken] = useState(false);
+  const [subView, setSubView] = useState(null); // 'editing' | 'style' | null
+  const [styleNote, setStyleNote] = useState('');
   const downloadRef = useRef(null);
 
   useEffect(() => {
@@ -172,6 +213,13 @@ const ScriptModal = ({
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
+
+  const copySpokenOnly = () => {
+    navigator.clipboard.writeText(stripToSpokenOnly(generatedScript ?? '')).then(() => {
+      setCopiedSpoken(true);
+      setTimeout(() => setCopiedSpoken(false), 2000);
+    });
+  };
 
   const downloadTxt = () => {
     const blob = new Blob([stripMarkdown(generatedScript ?? '')], { type: 'text/plain' });
@@ -195,10 +243,7 @@ const ScriptModal = ({
     plain.split('\n').forEach(line => {
       const wrapped = doc.splitTextToSize(line || ' ', width);
       wrapped.forEach(l => {
-        if (y > 270) {
-          doc.addPage();
-          y = 18;
-        }
+        if (y > 270) { doc.addPage(); y = 18; }
         doc.text(l, margin, y);
         y += 6;
       });
@@ -216,6 +261,22 @@ const ScriptModal = ({
   const ctaOptions = ['Subscribe for more', 'Comment your thoughts', 'Watch the next video', 'None'];
   const languageOptions = ['Hinglish', 'Hindi', 'English'];
 
+  // Derive current view
+  const view = generatedScript ? 'script' : hookOptions ? 'hooks' : 'setup';
+
+  const handleSaveEdit = newContent => {
+    const updated = replaceScriptSection(generatedScript, newContent);
+    setGeneratedScript(updated);
+    setSubView(null);
+  };
+
+  const handleChangeStyle = () => {
+    if (!styleNote.trim()) return;
+    handleGenerateScript(styleNote);
+    setSubView(null);
+    setStyleNote('');
+  };
+
   return (
     <AnimatePresence>
       {activeIdea && (
@@ -232,28 +293,35 @@ const ScriptModal = ({
             exit={{ opacity: 0, scale: 0.96, y: 18 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             className="w-full max-w-3xl overflow-y-auto rounded-2xl shadow-2xl"
-            style={{
-              maxHeight: '90vh',
-              background: 'var(--surface)',
-              border: '1px solid var(--border-strong)',
-            }}
+            style={{ maxHeight: '90vh', background: 'var(--surface)', border: '1px solid var(--border-strong)' }}
           >
-            {/* ── Header ── */}
+            {/* Header */}
             <div
               className="sticky top-0 z-10 flex items-start justify-between px-6 py-5"
-              style={{
-                background: 'var(--surface)',
-                borderBottom: '1px solid var(--border)',
-              }}
+              style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}
             >
               <div className="flex-1 min-w-0 pr-4">
-                <p className="label mb-1.5">Script Studio</p>
+                <div className="mb-1.5 flex items-center gap-2">
+                  <p className="label">Script Studio</p>
+                  {view !== 'setup' && (
+                    <div className="flex items-center gap-1">
+                      {['setup', 'hooks', 'script'].map((s, idx) => (
+                        <div
+                          key={s}
+                          className="h-1 rounded-full transition-all duration-300"
+                          style={{
+                            width: view === s ? '20px' : '6px',
+                            background: view === s ? 'var(--accent)' : idx < ['setup','hooks','script'].indexOf(view) ? 'var(--accent)' : 'var(--border)',
+                            opacity: idx < ['setup','hooks','script'].indexOf(view) ? 0.4 : 1,
+                          }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <h2
                   className="font-mono font-bold leading-snug"
-                  style={{
-                    fontSize: 'clamp(1rem, 2.5vw, 1.25rem)',
-                    color: 'var(--text-1)',
-                  }}
+                  style={{ fontSize: 'clamp(1rem, 2.5vw, 1.25rem)', color: 'var(--text-1)' }}
                 >
                   {activeIdea.title}
                 </h2>
@@ -262,23 +330,18 @@ const ScriptModal = ({
                 onClick={closeScriptModal}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all duration-200"
                 style={{ background: 'var(--surface-3)', color: 'var(--text-3)' }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.color = 'var(--text-1)';
-                  e.currentTarget.style.background = 'var(--surface-2)';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.color = 'var(--text-3)';
-                  e.currentTarget.style.background = 'var(--surface-3)';
-                }}
+                onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-1)'; e.currentTarget.style.background = 'var(--surface-2)'; }}
+                onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-3)'; e.currentTarget.style.background = 'var(--surface-3)'; }}
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="p-6 sm:p-8">
-              {!generatedScript ? (
+              {/* ── STEP 1: SETUP ── */}
+              {view === 'setup' && (
                 <div className="space-y-8">
-                  {/* ── Approach cards ── */}
+                  {/* Approach */}
                   <div>
                     <p className="label mb-4">Your approach</p>
                     <div className="grid grid-cols-2 gap-2">
@@ -288,31 +351,12 @@ const ScriptModal = ({
                           onClick={() => setScriptPrefs({ ...scriptPrefs, approach: opt.value })}
                           className="flex flex-col gap-1 rounded-xl px-4 py-3 text-left transition-all duration-200"
                           style={{
-                            background:
-                              scriptPrefs.approach === opt.value
-                                ? 'rgba(255,51,51,0.1)'
-                                : 'var(--surface-2)',
-                            border:
-                              scriptPrefs.approach === opt.value
-                                ? '1px solid rgba(255,51,51,0.4)'
-                                : '1px solid var(--border)',
-                            color:
-                              scriptPrefs.approach === opt.value
-                                ? 'var(--text-1)'
-                                : 'var(--text-3)',
+                            background: scriptPrefs.approach === opt.value ? 'rgba(255,51,51,0.1)' : 'var(--surface-2)',
+                            border: scriptPrefs.approach === opt.value ? '1px solid rgba(255,51,51,0.4)' : '1px solid var(--border)',
+                            color: scriptPrefs.approach === opt.value ? 'var(--text-1)' : 'var(--text-3)',
                           }}
-                          onMouseEnter={e => {
-                            if (scriptPrefs.approach !== opt.value) {
-                              e.currentTarget.style.borderColor = 'var(--border-strong)';
-                              e.currentTarget.style.color = 'var(--text-2)';
-                            }
-                          }}
-                          onMouseLeave={e => {
-                            if (scriptPrefs.approach !== opt.value) {
-                              e.currentTarget.style.borderColor = 'var(--border)';
-                              e.currentTarget.style.color = 'var(--text-3)';
-                            }
-                          }}
+                          onMouseEnter={e => { if (scriptPrefs.approach !== opt.value) { e.currentTarget.style.borderColor = 'var(--border-strong)'; e.currentTarget.style.color = 'var(--text-2)'; }}}
+                          onMouseLeave={e => { if (scriptPrefs.approach !== opt.value) { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-3)'; }}}
                         >
                           <span className="text-xs font-bold font-mono">{opt.label}</span>
                           <span className="text-[10px] font-medium opacity-60">{opt.desc}</span>
@@ -321,11 +365,8 @@ const ScriptModal = ({
                     </div>
                   </div>
 
-                  {/* ── Language ── */}
-                  <div
-                    className="rounded-xl p-4"
-                    style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}
-                  >
+                  {/* Language */}
+                  <div className="rounded-xl p-4" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
                     <ToggleGroup
                       label="Language"
                       icon={Languages}
@@ -335,11 +376,8 @@ const ScriptModal = ({
                     />
                   </div>
 
-                  {/* ── CTA ── */}
-                  <div
-                    className="rounded-xl p-4"
-                    style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}
-                  >
+                  {/* CTA */}
+                  <div className="rounded-xl p-4" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
                     <ToggleGroup
                       label="Call to action"
                       icon={Clipboard}
@@ -349,160 +387,164 @@ const ScriptModal = ({
                     />
                   </div>
 
-                  {/* ── Duration slider ── */}
-                  {(() => {
-                    const isLong = activeIdea?.type === 'long';
-                    const sliderMin = isLong ? 120 : 15;
-                    const sliderMax = isLong ? 900 : 90;
-                    const sliderStep = isLong ? 30 : 5;
-                    const currentSecs = scriptPrefs.targetSeconds ?? (isLong ? 300 : 60);
-                    const advice = durationAdvice(currentSecs, isLong);
-                    return (
-                      <div>
-                        <p className="label mb-4">Target duration</p>
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between">
-                            <span
-                              className="font-mono text-xs"
-                              style={{ color: 'var(--text-3)' }}
-                            >
-                              {formatSecs(sliderMin)}
-                            </span>
-                            <span
-                              className="font-display"
-                              style={{ fontSize: '2rem', color: 'var(--text-1)', lineHeight: 1 }}
-                            >
-                              {formatSecs(currentSecs)}
-                            </span>
-                            <span
-                              className="font-mono text-xs"
-                              style={{ color: 'var(--text-3)' }}
-                            >
-                              {formatSecs(sliderMax)}
-                            </span>
-                          </div>
-                          <input
-                            type="range"
-                            min={sliderMin}
-                            max={sliderMax}
-                            step={sliderStep}
-                            value={currentSecs}
-                            onChange={e =>
-                              setScriptPrefs({ ...scriptPrefs, targetSeconds: Number(e.target.value) })
-                            }
-                            className="duration-slider"
-                          />
-                          <div className="flex items-center gap-2">
-                            <div
-                              className="h-2 w-2 rounded-full flex-shrink-0"
-                              style={{ background: advice.dot }}
-                            />
-                            <p
-                              className="text-xs font-semibold"
-                              style={{ color: advice.color }}
-                            >
-                              {advice.text}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* ── Notes textarea ── */}
+                  {/* Notes */}
                   <div>
                     <div className="mb-3 flex items-center justify-between">
                       <p className="label">Your angle</p>
-                      <span
-                        className="rounded-full px-2 py-0.5 font-mono"
-                        style={{
-                          fontSize: '9px',
-                          background: 'rgba(255,51,51,0.08)',
-                          color: 'var(--text-3)',
-                        }}
-                      >
+                      <span className="rounded-full px-2 py-0.5 font-mono" style={{ fontSize: '9px', background: 'rgba(255,51,51,0.08)', color: 'var(--text-3)' }}>
                         Optional — but better script
                       </span>
                     </div>
                     <textarea
                       value={scriptPrefs.notes}
-                      onChange={event =>
-                        setScriptPrefs({ ...scriptPrefs, notes: event.target.value })
-                      }
-                      placeholder={`Tell me your spin on "${activeIdea?.title || 'this idea'}"\n\nE.g. the specific angle you want, any facts you already know, the hook line you're thinking of, or what makes your take different.`}
-                      className="h-32 w-full resize-none rounded-xl px-4 py-3 text-sm font-medium outline-none transition-all duration-200 placeholder:text-[var(--text-4)]"
-                      style={{
-                        background: 'var(--surface-2)',
-                        border: '1px solid var(--border)',
-                        color: 'var(--text-1)',
-                      }}
+                      onChange={e => setScriptPrefs({ ...scriptPrefs, notes: e.target.value })}
+                      placeholder={`Tell me your spin on "${activeIdea?.title || 'this idea'}"\n\nE.g. the specific angle, facts you already know, what makes your take different.`}
+                      className="h-28 w-full resize-none rounded-xl px-4 py-3 text-sm font-medium outline-none transition-all duration-200 placeholder:text-[var(--text-4)]"
+                      style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text-1)' }}
                       onFocus={e => (e.currentTarget.style.borderColor = 'rgba(255,51,51,0.4)')}
                       onBlur={e => (e.currentTarget.style.borderColor = 'var(--border)')}
                     />
                   </div>
 
-                  {/* ── Generate button ── */}
+                  {/* Generate hooks button */}
                   <motion.button
-                    onClick={handleGenerateScript}
-                    disabled={isGeneratingScript}
-                    whileHover={{ scale: isGeneratingScript ? 1 : 1.01 }}
-                    whileTap={{ scale: isGeneratingScript ? 1 : 0.98 }}
+                    onClick={handleGenerateHooks}
+                    disabled={isGeneratingHooks}
+                    whileHover={{ scale: isGeneratingHooks ? 1 : 1.01 }}
+                    whileTap={{ scale: 0.98 }}
                     className="flex w-full items-center justify-center gap-2.5 rounded-xl py-4 font-sans font-extrabold text-base text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60"
-                    style={{
-                      background: 'var(--accent)',
-                      boxShadow: '0 0 20px rgba(255,51,51,0.3)',
-                    }}
-                    onMouseEnter={e => {
-                      if (!isGeneratingScript) {
-                        e.currentTarget.style.background = 'var(--accent-hover)';
-                        e.currentTarget.style.boxShadow = '0 0 32px rgba(255,51,51,0.5)';
-                      }
-                    }}
-                    onMouseLeave={e => {
-                      e.currentTarget.style.background = 'var(--accent)';
-                      e.currentTarget.style.boxShadow = '0 0 20px rgba(255,51,51,0.3)';
-                    }}
+                    style={{ background: 'var(--accent)', boxShadow: '0 0 20px rgba(255,51,51,0.3)' }}
+                    onMouseEnter={e => { if (!isGeneratingHooks) { e.currentTarget.style.background = 'var(--accent-hover)'; e.currentTarget.style.boxShadow = '0 0 32px rgba(255,51,51,0.5)'; }}}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'var(--accent)'; e.currentTarget.style.boxShadow = '0 0 20px rgba(255,51,51,0.3)'; }}
                   >
-                    {isGeneratingScript ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <PenLine className="h-4 w-4" />
-                    )}
-                    {isGeneratingScript ? 'Writing script...' : 'Generate script'}
+                    {isGeneratingHooks ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
+                    {isGeneratingHooks ? 'Generating hooks...' : 'Generate hook options'}
                   </motion.button>
                 </div>
-              ) : (
-                /* ── Generated script view ── */
+              )}
+
+              {/* ── STEP 2: PICK A HOOK ── */}
+              {view === 'hooks' && (
+                <div className="space-y-5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="label mb-1">Pick your hook</p>
+                      <p className="text-xs" style={{ color: 'var(--text-3)' }}>Choose the opening that fits your energy. The full script builds from this.</p>
+                    </div>
+                    <button
+                      onClick={() => { setHookOptions(null); setSelectedHook(null); }}
+                      className="flex items-center gap-1.5 rounded-lg px-3 py-2 font-mono text-xs font-semibold transition-all"
+                      style={{ border: '1px solid var(--border)', color: 'var(--text-3)', background: 'var(--surface-2)' }}
+                      onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-1)'; e.currentTarget.style.borderColor = 'var(--border-strong)'; }}
+                      onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-3)'; e.currentTarget.style.borderColor = 'var(--border)'; }}
+                    >
+                      ← Back
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    {(hookOptions || []).map((hook, idx) => {
+                      const angle = HOOK_ANGLES[idx] || { label: `Hook ${idx + 1}`, emoji: '⚡' };
+                      const isSelected = selectedHook === hook;
+                      return (
+                        <motion.button
+                          key={idx}
+                          onClick={() => setSelectedHook(isSelected ? null : hook)}
+                          whileHover={{ scale: 1.005 }}
+                          whileTap={{ scale: 0.998 }}
+                          className="w-full rounded-xl p-4 text-left transition-all duration-200"
+                          style={{
+                            background: isSelected ? 'rgba(255,51,51,0.08)' : 'var(--surface-2)',
+                            border: isSelected ? '1px solid rgba(255,51,51,0.4)' : '1px solid var(--border)',
+                          }}
+                          onMouseEnter={e => { if (!isSelected) e.currentTarget.style.borderColor = 'var(--border-strong)'; }}
+                          onMouseLeave={e => { if (!isSelected) e.currentTarget.style.borderColor = 'var(--border)'; }}
+                        >
+                          <div className="mb-2 flex items-center justify-between">
+                            <span
+                              className="rounded-md px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest"
+                              style={{
+                                background: isSelected ? 'rgba(255,51,51,0.15)' : 'var(--surface-3)',
+                                color: isSelected ? 'var(--accent)' : 'var(--text-3)',
+                              }}
+                            >
+                              {angle.emoji} {angle.label}
+                            </span>
+                            {isSelected && (
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full" style={{ background: 'var(--accent)' }}>
+                                <Check className="h-3 w-3 text-white" />
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm leading-relaxed" style={{ color: isSelected ? 'var(--text-1)' : 'var(--text-2)' }}>
+                            {hook}
+                          </p>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center gap-3 pt-2">
+                    <button
+                      onClick={handleGenerateHooks}
+                      disabled={isGeneratingHooks}
+                      className="flex items-center gap-1.5 rounded-xl px-4 py-3 font-mono text-xs font-bold transition-all disabled:opacity-40"
+                      style={{ border: '1px solid var(--border)', color: 'var(--text-2)', background: 'var(--surface-2)' }}
+                      onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--border-strong)'; e.currentTarget.style.color = 'var(--text-1)'; }}
+                      onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-2)'; }}
+                    >
+                      {isGeneratingHooks ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCcw className="h-3.5 w-3.5" />}
+                      {isGeneratingHooks ? 'Generating...' : 'New hooks'}
+                    </button>
+
+                    <motion.button
+                      onClick={() => handleGenerateScript()}
+                      disabled={!selectedHook || isGeneratingScript}
+                      whileHover={{ scale: !selectedHook || isGeneratingScript ? 1 : 1.01 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-sans font-extrabold text-sm text-white transition-all disabled:cursor-not-allowed disabled:opacity-40"
+                      style={{ background: 'var(--accent)', boxShadow: selectedHook ? '0 0 20px rgba(255,51,51,0.3)' : 'none' }}
+                    >
+                      {isGeneratingScript ? <Loader2 className="h-4 w-4 animate-spin" /> : <PenLine className="h-4 w-4" />}
+                      {isGeneratingScript ? 'Writing script...' : selectedHook ? 'Write this script' : 'Select a hook first'}
+                    </motion.button>
+                  </div>
+                </div>
+              )}
+
+              {/* ── STEP 3: SCRIPT ── */}
+              {view === 'script' && (
                 <div className="space-y-5">
                   {/* Action bar */}
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="label">Generated draft</p>
+                    <p className="label">Your script</p>
                     <div className="flex flex-wrap items-center gap-2">
-                      {/* Copy */}
+                      <button
+                        onClick={copySpokenOnly}
+                        className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-mono font-bold transition-all duration-200"
+                        style={{
+                          background: copiedSpoken ? 'rgba(255,51,51,0.1)' : 'var(--surface-2)',
+                          border: copiedSpoken ? '1px solid rgba(255,51,51,0.4)' : '1px solid var(--border)',
+                          color: copiedSpoken ? 'var(--accent)' : 'var(--text-2)',
+                        }}
+                        onMouseEnter={e => { if (!copiedSpoken) { e.currentTarget.style.background = 'var(--accent)'; e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.color = 'white'; }}}
+                        onMouseLeave={e => { if (!copiedSpoken) { e.currentTarget.style.background = 'var(--surface-2)'; e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-2)'; }}}
+                      >
+                        {copiedSpoken ? <Check className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
+                        {copiedSpoken ? 'Copied' : 'Copy spoken'}
+                      </button>
+
                       <button
                         onClick={copyToClipboard}
                         className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-mono font-bold transition-all duration-200"
-                        style={{
-                          background: 'var(--surface-2)',
-                          border: '1px solid var(--border)',
-                          color: 'var(--text-2)',
-                        }}
-                        onMouseEnter={e => {
-                          e.currentTarget.style.background = 'var(--accent)';
-                          e.currentTarget.style.borderColor = 'var(--accent)';
-                          e.currentTarget.style.color = 'white';
-                        }}
-                        onMouseLeave={e => {
-                          e.currentTarget.style.background = 'var(--surface-2)';
-                          e.currentTarget.style.borderColor = 'var(--border)';
-                          e.currentTarget.style.color = 'var(--text-2)';
-                        }}
+                        style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text-2)' }}
+                        onMouseEnter={e => { e.currentTarget.style.background = 'var(--accent)'; e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.color = 'white'; }}
+                        onMouseLeave={e => { e.currentTarget.style.background = 'var(--surface-2)'; e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-2)'; }}
                       >
                         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                        {copied ? 'Copied' : 'Copy'}
+                        {copied ? 'Copied' : 'Copy full'}
                       </button>
 
-                      {/* Edit Section */}
                       <button
                         onClick={onGoToEdit}
                         className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-mono font-bold text-white transition-all duration-200"
@@ -514,33 +556,17 @@ const ScriptModal = ({
                         Edit Section
                       </button>
 
-                      {/* Download dropdown */}
                       <div ref={downloadRef} className="relative">
                         <button
                           onClick={() => setShowDownload(d => !d)}
                           className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-mono font-bold transition-all duration-200"
-                          style={{
-                            background: 'var(--surface-2)',
-                            border: '1px solid var(--border)',
-                            color: 'var(--text-2)',
-                          }}
-                          onMouseEnter={e => {
-                            e.currentTarget.style.borderColor = 'var(--border-strong)';
-                            e.currentTarget.style.color = 'var(--text-1)';
-                          }}
-                          onMouseLeave={e => {
-                            e.currentTarget.style.borderColor = 'var(--border)';
-                            e.currentTarget.style.color = 'var(--text-2)';
-                          }}
+                          style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text-2)' }}
+                          onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--border-strong)'; e.currentTarget.style.color = 'var(--text-1)'; }}
+                          onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-2)'; }}
                         >
                           <Download className="h-3.5 w-3.5" />
                           Download
-                          <ChevronDown
-                            className={cn(
-                              'h-3 w-3 transition-transform duration-200',
-                              showDownload && 'rotate-180',
-                            )}
-                          />
+                          <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', showDownload && 'rotate-180')} />
                         </button>
                         <AnimatePresence>
                           {showDownload && (
@@ -550,40 +576,13 @@ const ScriptModal = ({
                               exit={{ opacity: 0, y: -6, scale: 0.97 }}
                               transition={{ duration: 0.15 }}
                               className="absolute right-0 top-full z-20 mt-1.5 min-w-[150px] overflow-hidden rounded-xl shadow-2xl"
-                              style={{
-                                background: 'var(--surface-2)',
-                                border: '1px solid var(--border-strong)',
-                              }}
+                              style={{ background: 'var(--surface-2)', border: '1px solid var(--border-strong)' }}
                             >
-                              <button
-                                onClick={downloadTxt}
-                                className="flex w-full items-center gap-2.5 px-4 py-3 text-sm font-bold transition-all duration-150"
-                                style={{ color: 'var(--text-2)' }}
-                                onMouseEnter={e => {
-                                  e.currentTarget.style.background = 'var(--surface-3)';
-                                  e.currentTarget.style.color = 'var(--text-1)';
-                                }}
-                                onMouseLeave={e => {
-                                  e.currentTarget.style.background = 'transparent';
-                                  e.currentTarget.style.color = 'var(--text-2)';
-                                }}
-                              >
+                              <button onClick={downloadTxt} className="flex w-full items-center gap-2.5 px-4 py-3 text-sm font-bold transition-all duration-150" style={{ color: 'var(--text-2)' }} onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface-3)'; e.currentTarget.style.color = 'var(--text-1)'; }} onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-2)'; }}>
                                 <FileText className="h-4 w-4" style={{ color: 'var(--accent-2)' }} />
                                 Download .txt
                               </button>
-                              <button
-                                onClick={downloadPdf}
-                                className="flex w-full items-center gap-2.5 px-4 py-3 text-sm font-bold transition-all duration-150"
-                                style={{ color: 'var(--text-2)' }}
-                                onMouseEnter={e => {
-                                  e.currentTarget.style.background = 'var(--surface-3)';
-                                  e.currentTarget.style.color = 'var(--text-1)';
-                                }}
-                                onMouseLeave={e => {
-                                  e.currentTarget.style.background = 'transparent';
-                                  e.currentTarget.style.color = 'var(--text-2)';
-                                }}
-                              >
+                              <button onClick={downloadPdf} className="flex w-full items-center gap-2.5 px-4 py-3 text-sm font-bold transition-all duration-150" style={{ color: 'var(--text-2)' }} onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface-3)'; e.currentTarget.style.color = 'var(--text-1)'; }} onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-2)'; }}>
                                 <FileImage className="h-4 w-4" style={{ color: 'var(--accent)' }} />
                                 Download PDF
                               </button>
@@ -594,27 +593,94 @@ const ScriptModal = ({
                     </div>
                   </div>
 
-                  {/* Script content */}
-                  <div
-                    className="script-body rounded-xl p-5"
-                    style={{
-                      background: 'var(--surface-2)',
-                      border: '1px solid var(--border)',
-                      color: 'var(--text-2)',
-                    }}
-                  >
-                    {renderScript(generatedScript)}
-                  </div>
+                  {subView === 'editing' ? (
+                    <ScriptEditor
+                      initialContent={parseScriptSection(generatedScript)}
+                      onSave={handleSaveEdit}
+                      onCancel={() => setSubView(null)}
+                    />
+                  ) : subView === 'style' ? (
+                    <div className="space-y-4 rounded-xl p-5" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
+                      <div>
+                        <p className="label mb-1">Change style</p>
+                        <p className="text-xs mb-4" style={{ color: 'var(--text-3)' }}>Tell me what to change — tone, length, language, energy, anything.</p>
+                        <textarea
+                          value={styleNote}
+                          onChange={e => setStyleNote(e.target.value)}
+                          placeholder="e.g. 'Make it shorter and funnier', 'More serious and educational', 'Rewrite in English', 'Add more shocking facts'…"
+                          rows={3}
+                          className="w-full resize-none rounded-xl px-4 py-3 text-sm font-medium outline-none transition-all placeholder:text-[var(--text-4)]"
+                          style={{ background: 'var(--surface-3)', border: '1px solid var(--border)', color: 'var(--text-1)' }}
+                          onFocus={e => (e.currentTarget.style.borderColor = 'rgba(255,51,51,0.4)')}
+                          onBlur={e => (e.currentTarget.style.borderColor = 'var(--border)')}
+                          autoFocus
+                        />
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <button onClick={() => { setSubView(null); setStyleNote(''); }} className="text-sm font-semibold transition-colors" style={{ color: 'var(--text-3)' }} onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-1)')} onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-3)')}>
+                          ← Cancel
+                        </button>
+                        <motion.button
+                          onClick={handleChangeStyle}
+                          disabled={!styleNote.trim() || isGeneratingScript}
+                          whileHover={{ scale: 1.01 }}
+                          whileTap={{ scale: 0.98 }}
+                          className="flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 font-mono text-sm font-bold text-white transition-all disabled:opacity-40"
+                          style={{ background: 'var(--accent)' }}
+                        >
+                          {isGeneratingScript ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                          {isGeneratingScript ? 'Rewriting...' : 'Rewrite with this style'}
+                        </motion.button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="script-body rounded-xl p-6" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text-2)' }}>
+                      {renderScript(generatedScript)}
+                    </div>
+                  )}
 
-                  <button
-                    onClick={() => setGeneratedScript(null)}
-                    className="text-sm font-semibold transition-colors"
-                    style={{ color: 'var(--text-3)' }}
-                    onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-1)')}
-                    onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-3)')}
-                  >
-                    ← Adjust settings and regenerate
-                  </button>
+                  {!subView && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        onClick={() => setSubView('editing')}
+                        className="flex items-center gap-1.5 rounded-lg px-4 py-2.5 font-mono text-xs font-bold transition-all"
+                        style={{ border: '1px solid var(--border)', background: 'var(--surface-2)', color: 'var(--text-2)' }}
+                        onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--border-strong)'; e.currentTarget.style.color = 'var(--text-1)'; }}
+                        onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-2)'; }}
+                      >
+                        <PenLine className="h-3.5 w-3.5" /> Edit
+                      </button>
+                      <button
+                        onClick={() => handleGenerateScript()}
+                        disabled={isGeneratingScript}
+                        className="flex items-center gap-1.5 rounded-lg px-4 py-2.5 font-mono text-xs font-bold transition-all disabled:opacity-40"
+                        style={{ border: '1px solid var(--border)', background: 'var(--surface-2)', color: 'var(--text-2)' }}
+                        onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--border-strong)'; e.currentTarget.style.color = 'var(--text-1)'; }}
+                        onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-2)'; }}
+                      >
+                        {isGeneratingScript ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCcw className="h-3.5 w-3.5" />}
+                        {isGeneratingScript ? 'Regenerating...' : 'Regenerate'}
+                      </button>
+                      <button
+                        onClick={() => setSubView('style')}
+                        className="flex items-center gap-1.5 rounded-lg px-4 py-2.5 font-mono text-xs font-bold transition-all"
+                        style={{ border: '1px solid rgba(123,97,255,0.3)', background: 'rgba(123,97,255,0.08)', color: 'var(--accent-3)' }}
+                        onMouseEnter={e => { e.currentTarget.style.background = 'rgba(123,97,255,0.14)'; }}
+                        onMouseLeave={e => { e.currentTarget.style.background = 'rgba(123,97,255,0.08)'; }}
+                      >
+                        <Sparkles className="h-3.5 w-3.5" /> Change style
+                      </button>
+                      <button
+                        onClick={() => setGeneratedScript(null)}
+                        className="ml-auto text-xs font-semibold transition-colors"
+                        style={{ color: 'var(--text-4)' }}
+                        onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-2)')}
+                        onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-4)')}
+                      >
+                        ← Try another hook
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

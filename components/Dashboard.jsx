@@ -45,6 +45,7 @@ import { useGoogleLogin } from '@react-oauth/google';
 import { AuthContext } from '@/components/providers/AuthProvider';
 import BrandMark from '@/components/ui/BrandMark';
 import AnimatedStat from '@/components/ui/AnimatedStat';
+import MotionAtmosphere from '@/components/ui/MotionAtmosphere';
 import ScriptModal, { stripMarkdown } from '@/components/ScriptModal';
 import EditSection from '@/components/EditSection';
 
@@ -54,6 +55,21 @@ const fadeIn = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
   transition: { duration: 0.3 },
+};
+
+const revealUp = {
+  hidden: { opacity: 0, y: 28, filter: 'blur(8px)' },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: 'blur(0px)',
+    transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] },
+  },
+};
+
+const staggered = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.09, delayChildren: 0.08 } },
 };
 
 /* ── Marquee ticker items ── */
@@ -474,9 +490,10 @@ const Dashboard = () => {
     <div
       ref={stageRef}
       onPointerMove={moveSpotlight}
-      className="min-h-screen"
+      className="relative min-h-screen overflow-hidden"
       style={{ background: 'var(--bg)', color: 'var(--text-1)' }}
     >
+      <MotionAtmosphere intensity="dense" />
       <ScriptModal
         activeIdea={activeIdea}
         closeScriptModal={closeScriptModal}
@@ -499,8 +516,9 @@ const Dashboard = () => {
       <header
         className="sticky top-0 z-40 backdrop-blur-xl"
         style={{
-          background: 'rgba(8,8,8,0.92)',
+          background: 'rgba(8,8,8,0.78)',
           borderBottom: '1px solid var(--border)',
+          boxShadow: '0 18px 45px rgba(0,0,0,0.28)',
         }}
       >
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 sm:px-8">
@@ -619,7 +637,7 @@ const Dashboard = () => {
         ))}
       </div>
 
-      <main className="mx-auto max-w-[1440px] px-5 pb-16 sm:px-8">
+      <main className="relative z-10 mx-auto max-w-[1440px] px-5 pb-16 sm:px-8">
         {activeTab === 'edit' ? (
           <EditSection token={token} preloadScript={editPreloadScript} />
         ) : !results ? (
@@ -628,7 +646,7 @@ const Dashboard = () => {
 
             {/* Marquee ticker */}
             <div
-              className="mb-0 mt-6 w-full overflow-hidden py-3"
+              className="glass-panel mb-0 mt-6 w-full overflow-hidden rounded-xl py-3"
               style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}
             >
               <div className="marquee-track">
@@ -651,44 +669,58 @@ const Dashboard = () => {
             </div>
 
             {/* Hero typography */}
-            <div className="relative z-10 mx-auto mt-12 max-w-5xl px-4 text-center" data-animate>
+            <motion.div
+              variants={staggered}
+              initial="hidden"
+              animate="visible"
+              className="relative z-10 mx-auto mt-12 max-w-5xl px-4 text-center"
+            >
               <p className="label mb-6">.01</p>
 
-              <div className="leading-none">
-                <p
+              <motion.div variants={staggered} className="leading-none">
+                <motion.p
+                  variants={revealUp}
                   className="font-display block"
                   style={{ fontSize: 'clamp(4.5rem, 10vw, 8rem)', color: 'var(--text-1)', lineHeight: 0.9 }}
                 >
                   GROW YOUR
-                </p>
-                <p
+                </motion.p>
+                <motion.p
+                  variants={revealUp}
                   className="font-display gradient-text-red block"
                   style={{ fontSize: 'clamp(4.5rem, 10vw, 8rem)', lineHeight: 0.9 }}
                 >
                   CHANNEL.
-                </p>
-              </div>
+                </motion.p>
+              </motion.div>
 
-              <p
+              <motion.p
+                variants={revealUp}
                 className="mx-auto mt-6 max-w-xl text-base leading-7"
                 style={{ color: 'var(--text-3)' }}
               >
                 Connect your channel or drop Studio screenshots.
                 <br />
                 The AI breaks down exactly what&apos;s working, what&apos;s not, and what to post next.
-              </p>
-            </div>
+              </motion.p>
+            </motion.div>
 
             {/* Tool cards */}
-            <div className="mt-12 grid w-full max-w-4xl gap-4 px-4 sm:grid-cols-2" data-animate>
+            <motion.div
+              variants={staggered}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: '-80px' }}
+              className="mt-12 grid w-full max-w-4xl gap-4 px-4 sm:grid-cols-2"
+            >
 
               {/* Card 1: YouTube OAuth */}
               <motion.div
+                variants={revealUp}
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2, ease: 'easeOut' }}
-                className="flex flex-col rounded-2xl p-6"
+                className="glass-panel interactive-card flex flex-col overflow-hidden rounded-2xl p-6"
                 style={{
-                  background: 'var(--surface)',
                   border: '1px solid var(--border)',
                 }}
                 onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(255,51,51,0.25)')}
@@ -733,7 +765,7 @@ const Dashboard = () => {
                 <button
                   onClick={() => connectYouTube()}
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl py-3.5 font-sans font-bold text-sm text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="magnetic-button flex w-full items-center justify-center gap-2 rounded-xl py-3.5 font-sans text-sm font-bold text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60"
                   style={{
                     background: 'var(--accent)',
                     boxShadow: '0 0 16px rgba(255,51,51,0.25)',
@@ -760,11 +792,11 @@ const Dashboard = () => {
 
               {/* Card 2: Screenshots */}
               <motion.div
+                variants={revealUp}
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2, ease: 'easeOut' }}
-                className="flex flex-col rounded-2xl p-6"
+                className="glass-panel interactive-card flex flex-col overflow-hidden rounded-2xl p-6"
                 style={{
-                  background: 'var(--surface)',
                   border: '1px solid var(--border)',
                 }}
                 onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--border-strong)')}
@@ -825,7 +857,7 @@ const Dashboard = () => {
                         setIsDragging(false);
                         addFiles(Array.from(e.dataTransfer.files));
                       }}
-                      className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed py-6 transition-all duration-200"
+                      className="interactive-card flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 border-dashed py-6 transition-all duration-200"
                       style={{
                         borderColor: isDragging ? 'var(--accent)' : 'var(--border-strong)',
                         background: isDragging ? 'rgba(255,51,51,0.05)' : 'var(--surface-2)',
@@ -904,7 +936,7 @@ const Dashboard = () => {
                     <button
                       onClick={analyzeManual}
                       disabled={loading}
-                      className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 font-sans font-bold text-sm text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="magnetic-button mt-5 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 font-sans text-sm font-bold text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60"
                       style={{ background: 'var(--accent)', boxShadow: '0 0 16px rgba(255,51,51,0.25)' }}
                       onMouseEnter={e => {
                         if (!loading) {
@@ -927,11 +959,17 @@ const Dashboard = () => {
                   </div>
                 )}
               </motion.div>
-            </div>
+            </motion.div>
 
             {/* ── Recent Audits ── */}
             {history.length > 0 && (
-              <div className="mt-16 w-full max-w-4xl px-4" data-animate>
+              <motion.div
+                variants={revealUp}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, margin: '-80px' }}
+                className="mt-16 w-full max-w-4xl px-4"
+              >
                 {/* Section label */}
                 <div
                   className="mb-6 flex flex-wrap items-center justify-between gap-4 pb-4"
@@ -1001,8 +1039,8 @@ const Dashboard = () => {
                       whileHover={{ y: -3 }}
                       transition={{ duration: 0.2 }}
                       onClick={() => viewPastAnalysis(item)}
-                      className="group relative flex w-full flex-col gap-4 rounded-xl p-5 text-left transition-all duration-200"
-                      style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+                      className="glass-panel interactive-card group relative flex w-full flex-col gap-4 overflow-hidden rounded-xl p-5 text-left transition-all duration-200"
+                      style={{ border: '1px solid var(--border)' }}
                       onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--border-strong)')}
                       onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
                     >
@@ -1116,7 +1154,7 @@ const Dashboard = () => {
                     </motion.button>
                   ))}
                 </div>
-              </div>
+              </motion.div>
             )}
           </div>
         ) : (
@@ -1124,8 +1162,8 @@ const Dashboard = () => {
           <div className="space-y-5 pt-6">
             {/* Action bar */}
             <div
-              className="flex flex-wrap items-center justify-between gap-4 rounded-xl px-5 py-4"
-              style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+              className="glass-panel interactive-card flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-xl px-5 py-4"
+              style={{ border: '1px solid var(--border)' }}
             >
               <div className="flex items-center gap-3">
                 <div
@@ -1166,7 +1204,7 @@ const Dashboard = () => {
                 </button>
                 <button
                   onClick={exportPDF}
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-2 font-mono text-xs font-bold text-white transition-all duration-150"
+                  className="magnetic-button flex items-center gap-1.5 rounded-lg px-3 py-2 font-mono text-xs font-bold text-white transition-all duration-150"
                   style={{ background: 'var(--accent)' }}
                   onMouseEnter={e => {
                     e.currentTarget.style.background = 'var(--accent-hover)';
@@ -1183,8 +1221,8 @@ const Dashboard = () => {
 
             {/* Results panel */}
             <section
-              className="min-w-0 rounded-2xl p-5 sm:p-6"
-              style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+              className="glass-panel-strong min-w-0 rounded-2xl p-5 sm:p-6"
+              style={{ border: '1px solid var(--border)' }}
             >
               {/* Inner tabs */}
               <div className="mb-6 flex items-center gap-0" style={{ borderBottom: '1px solid var(--border)' }}>
@@ -1226,7 +1264,7 @@ const Dashboard = () => {
                       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                       className="relative overflow-hidden rounded-xl p-6"
                       style={{
-                        background: 'var(--surface-2)',
+                        background: 'rgba(255,255,255,0.035)',
                         borderLeft: '3px solid var(--accent)',
                         border: '1px solid var(--border)',
                         borderLeftColor: 'var(--accent)',
@@ -1278,7 +1316,7 @@ const Dashboard = () => {
                       transition={{ delay: 0.2, duration: 0.5 }}
                       className="flex flex-col items-center gap-4 rounded-xl p-8 text-center"
                       style={{
-                        background: 'var(--surface-2)',
+                        background: 'rgba(255,255,255,0.035)',
                         border: '1px solid var(--border)',
                       }}
                     >
@@ -1309,7 +1347,7 @@ const Dashboard = () => {
                           sessionStorage.setItem('ideasSetupData', JSON.stringify({ results, stats }));
                           router.push('/ideas');
                         }}
-                        className="flex items-center gap-2 rounded-xl px-7 py-3.5 font-sans font-bold text-sm text-white transition-all duration-150"
+                        className="magnetic-button flex items-center gap-2 rounded-xl px-7 py-3.5 font-sans text-sm font-bold text-white transition-all duration-150"
                         style={{ background: 'var(--accent)', boxShadow: '0 0 16px rgba(255,51,51,0.25)' }}
                         onMouseEnter={e => {
                           e.currentTarget.style.background = 'var(--accent-hover)';

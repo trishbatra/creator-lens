@@ -206,8 +206,8 @@ const EditSection = ({ token, preloadScript }) => {
 
       {/* ── Hero banner ── */}
       <section
-        className="relative overflow-hidden rounded-2xl p-7 sm:p-10"
-        style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+        className="glass-panel-strong interactive-card relative overflow-hidden rounded-2xl p-7 sm:p-10"
+        style={{ border: '1px solid var(--border)' }}
       >
         {/* Red glow top-right */}
         <div className="pointer-events-none absolute right-0 top-0 h-64 w-64 opacity-20"
@@ -217,7 +217,13 @@ const EditSection = ({ token, preloadScript }) => {
           style={{ backgroundImage: 'repeating-linear-gradient(0deg,white 0,white 1px,transparent 0,transparent 40px),repeating-linear-gradient(90deg,white 0,white 1px,transparent 0,transparent 40px)' }} />
 
         <div className="relative z-10 flex min-h-[160px] flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div className="max-w-2xl">
+          <motion.div
+            initial={{ opacity: 0, y: 18, filter: 'blur(8px)' }}
+            whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            className="max-w-2xl"
+          >
             <p className="label mb-4" style={{ color: 'var(--accent)' }}>.03  EDIT LAB</p>
             <h1
               className="font-display leading-none"
@@ -229,7 +235,7 @@ const EditSection = ({ token, preloadScript }) => {
             <p className="mt-4 max-w-lg text-sm leading-6 font-medium" style={{ color: 'var(--text-3)' }}>
               Beat-by-beat visual plan · SFX hunts · free stock links · caption cuts · editor checklist.
             </p>
-          </div>
+          </motion.div>
 
           {editPlan && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-wrap gap-3">
@@ -261,7 +267,7 @@ const EditSection = ({ token, preloadScript }) => {
 
         {/* ── Input panel ── */}
         <div className="space-y-4">
-          <section className="rounded-2xl p-5" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+          <section className="glass-panel interactive-card overflow-hidden rounded-2xl p-5" style={{ border: '1px solid var(--border)' }}>
 
             {/* Header */}
             <div className="mb-5 flex items-center gap-3">
@@ -359,7 +365,7 @@ const EditSection = ({ token, preloadScript }) => {
                 type="button"
                 onClick={generateEditPlan}
                 disabled={editLoading}
-                className="relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-4 font-bold font-mono text-white transition-all duration-200 disabled:opacity-50"
+                className="magnetic-button relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-4 font-mono font-bold text-white transition-all duration-200 disabled:opacity-50"
                 style={{ background: 'var(--accent)', boxShadow: '0 0 20px rgba(255,51,51,0.25)' }}
                 onMouseEnter={e => { if (!editLoading) e.currentTarget.style.background = 'var(--accent-hover)'; }}
                 onMouseLeave={e => (e.currentTarget.style.background = 'var(--accent)')}
@@ -378,12 +384,12 @@ const EditSection = ({ token, preloadScript }) => {
         </div>
 
         {/* ── Results panel ── */}
-        <section className="min-w-0 rounded-2xl p-5" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+        <section className="glass-panel min-w-0 rounded-2xl p-5" style={{ border: '1px solid var(--border)' }}>
           <AnimatePresence initial={false}>
             {!editPlan ? (
               <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                className="grid min-h-[580px] place-items-center rounded-xl p-8 text-center"
-                style={{ border: '1px dashed var(--border-strong)', background: 'var(--surface-2)' }}>
+                className="interactive-card grid min-h-[580px] place-items-center overflow-hidden rounded-xl p-8 text-center"
+                style={{ border: '1px dashed var(--border-strong)', background: 'rgba(255,255,255,0.03)' }}>
                 <div className="max-w-md">
                   <motion.div
                     animate={{ rotate: [0, 8, -8, 0] }}
@@ -412,7 +418,7 @@ const EditSection = ({ token, preloadScript }) => {
               <motion.div key="results" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
 
                 {/* Summary */}
-                <div className="relative overflow-hidden rounded-xl p-6" style={{ background: 'var(--surface-2)', borderLeft: '3px solid var(--accent)', border: '1px solid var(--border)', borderLeftColor: 'var(--accent)' }}>
+                <div className="interactive-card relative overflow-hidden rounded-xl p-6" style={{ background: 'rgba(255,255,255,0.035)', borderLeft: '3px solid var(--accent)', border: '1px solid var(--border)', borderLeftColor: 'var(--accent)' }}>
                   <div className="absolute right-4 top-4">
                     <span className="rounded-full px-3 py-1 text-xs font-bold font-mono" style={{ background: 'rgba(255,51,51,0.1)', border: '1px solid rgba(255,51,51,0.25)', color: 'var(--accent)' }}>
                       {styleLabel}

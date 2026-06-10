@@ -1,8 +1,8 @@
 import { requireAuth } from '@/lib/auth';
 import { NextResponse } from 'next/server';
-import { Groq } from 'groq-sdk';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY || '' });
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
 export async function POST(request) {
   try {
@@ -17,6 +17,7 @@ export async function POST(request) {
       extraNotes,
       targetSeconds = 60,
       reasoning = '',
+      selectedHook = '',
     } = await request.json();
 
     const isLongForm = type === 'long' || targetSeconds > 120;
@@ -28,89 +29,92 @@ export async function POST(request) {
 
     const langStyle =
       language === 'Hinglish'
-        ? `Language: Casual Hinglish — the way actual Gen Z Indians talk. Real examples: "yaar sun", "matlab kya scene hai", "bhai seriously dekh", "ekdum insane hai ye". Mix Hindi+English naturally mid-sentence. BANNED WORDS (never use): aapko, aabhar, dhanyavad, mahatvapoorn, athava, itihass (use "history" instead), anything that sounds like a textbook or government notice.`
+        ? `Casual Hinglish — the way actual Gen Z Indians talk. Mix Hindi+English naturally mid-sentence. Real examples: "yaar sun", "matlab kya scene hai", "bhai seriously dekh", "ekdum insane hai ye". BANNED: aapko, aabhar, dhanyavad, anything that sounds like a textbook or government notice.`
         : language === 'Hindi'
-        ? `Language: Simple street Hindi — Delhi not Doordarshan. Short sentences. Real words like: yaar, bhai, dekho, arre, matlab, bas, waise. BANNED: formal/Sanskrit words, anything from a school textbook.`
-        : `Language: Conversational English — like a smart friend explaining something insane at lunch. Short punchy sentences. No Wikipedia narration.`;
+        ? `Simple street Hindi — Delhi not Doordarshan. Real words: yaar, bhai, dekho, arre, matlab, bas. BANNED: formal/Sanskrit words, school textbook language.`
+        : `Conversational English — like a smart friend explaining something insane. Short punchy sentences. No Wikipedia narration.`;
 
-    const approachStyle =
+    const approachNote =
       {
-        'straight-up':
-          'Open with the main fact IMMEDIATELY in line 1. No warm-up, no "have you ever wondered". Viewer gets the most shocking fact in the first breath.',
-        'build-curiosity':
-          'Do NOT reveal the main thing in line 1. Open with an effect (not the cause), or a strange detail that makes no sense until you explain it. Make them need to watch to understand.',
-        educate:
-          'Open by stating what the viewer will know by the end. Then build it — context, mechanism, the surprising part. Viewer should feel genuinely smarter.',
-        'humor-first':
-          'Open with the absurd, ironic, or embarrassing angle. Earn the laugh or smirk in line 1. Then deliver the real insight on top.',
-      }[approach] || 'Open with the main fact immediately.';
+        'straight-up': 'Get to the main point immediately. No warm-up.',
+        'build-curiosity': 'Start with the effect, not the cause. Make them need to watch to understand.',
+        educate: 'Explain the real mechanism — not just what happens but WHY. Viewer should feel genuinely smarter.',
+        'humor-first': 'Open with the absurd or ironic angle. Earn the laugh first, then land the insight.',
+      }[approach] || 'Get to the point immediately.';
 
-    const singleFocusRule = !isLongForm
-      ? `SINGLE FOCUS (no exceptions): ONE event, ONE fact, ONE moment. You are FORBIDDEN from listing multiple things. "X happened AND Y happened AND Z happened" = FAILED script. Pick the single most interesting angle and go deep on it.`
-      : '';
+    const ctaLine =
+      cta === 'None'
+        ? 'No call to action — end on the payoff line naturally.'
+        : `End with a casual CTA: "${cta}" — one line, like a text to a friend, not a YouTube outro.`;
 
-    const systemPrompt = `You are a professional YouTube script writer AND video director.
-Your output is a COMPLETE PRODUCTION SCRIPT — not just the spoken words, but HOW to say them and WHAT to show on screen.
+    const systemPrompt = `You are a 22-year-old Indian creator writing a full video script. You talk like a real person — connected sentences, natural flow, like a voice note to a friend who said "yaar explain kar na."
 
-TITLE: "${title}"
-FORMAT: ${isLongForm ? `Long-form ${durationLabel}` : `Short ${durationLabel}`} (~${targetWords} spoken words)
-APPROACH: ${approachStyle}
-${langStyle}
-${singleFocusRule}
+LANGUAGE: ${langStyle}
 
-CONTENT RULES:
-- Use REAL facts: exact dates, real names, actual numbers — no vague summaries
-- Every line must do one of three things: teach, shock, or make them feel something
-- BANNED phrases: "subscribe for more", "aage bataunga", "next video mein", any line that delays the content
+SCRIPT RULES:
+- Write in natural flowing paragraphs, NOT one-liners, NOT bullet points
+- Use sentence connectors: "matlab", "aur yeh wala part insane hai", "basically", "kyunki", "soch", "aur best part kya hai"
+- Vary sentence length — some punchy and short, some longer and explanatory
+- Explain WHY things happen, not just WHAT — give the actual mechanism
+- Include the real science/fact/name/year — be specific, never vague
+- Build to a "wait, that's what this MEANS for me" moment — the twist that reframes everything
 
-OUTPUT FORMAT (follow this exactly):
+FACTUAL ACCURACY — NON-NEGOTIABLE:
+- Every claim in the script must be a REAL, VERIFIABLE fact. No exceptions.
+- BANNED: fictional scenarios, made-up framings ("imagine your fridge is training you"), speculative "what ifs", conspiracy jokes treated as real, invented studies or statistics
+- The HOOK can be punchy and creative, but the SCRIPT body must be 100% factually grounded
+- If you are unsure whether a fact is real, do not include it — find something you know is true
+- Comedy ideas can be funny through real absurd truths, wordplay, and relatable observations — NOT through inventing fake explanations
 
-## HOOK OPTIONS
-Write 3 different ways to open this video. Each hook is a standalone opening line (or 2 lines max). After each hook write:
-> Delivery: [exact speaking notes — how fast, which word to stress, pause before/after what]
-> Visual: [exactly what appears on screen — text, footage, photo, animation]
+OUTPUT FORMAT — 3 sections exactly:
 
-Then write "---" as a separator.
+## HOOK
+[The selected hook, copied word-for-word. Nothing else here.]
 
 ## SCRIPT
-Write the full script as a sequence of beats. Each beat = one spoken line or short paragraph, immediately followed by:
-> Delivery: [speaking notes — tone, pace, emphasis, body language if relevant]
-> Visual: [what's on screen — B-roll, text overlay, graphic, cut suggestion]
+[The full spoken script as natural paragraphs. ~${targetWords} words. Start from AFTER the hook — the hook already played, now you build. No bullet points. No line numbers. Just speech.]
 
-Keep beats short — one idea per beat. The script should feel like a STORYBOARD.
+## DIRECTION
+Tone: [overall energy/vibe in one line]
+Emphasize: [3–4 key words or phrases in quotes, comma-separated]
+Visuals:
+- [visual moment 1 — specific, filmable]
+- [visual moment 2]
+- [visual moment 3]
+- [visual moment 4]`;
 
-## PAYOFF
-One final revelation line that reframes everything — the "wait, what?" moment.
-> Delivery: [slow down here, let it land]
-> Visual: [...]
-
-## CTA
-One casual closing line. Last thing spoken.
-> Delivery: [...]
-> Visual: [channel subscribe animation or end card]
-
-QUALITY CHECK: If a Delivery note says "speak naturally" it is REJECTED — every note must be specific. If a Visual note says "show related image" it is REJECTED — every visual must name the specific thing to show.`;
-
-    const userContent = `TITLE: ${title}
-CONTENT CONTEXT: ${reasoning || 'see title'}
-APPROACH: ${approach}
-CTA STYLE: ${cta}
-LANGUAGE: ${language}
+    const userContent = `TITLE: "${title}"
+CONTEXT: ${reasoning || 'none'}
+APPROACH: ${approachNote}
 TARGET: ${durationLabel} (~${targetWords} spoken words)
-CREATOR NOTES: ${extraNotes || 'none provided'}
+FORMAT: ${isLongForm ? 'Long-form' : 'Short'}
+CREATOR NOTES: ${extraNotes || 'none'}
+${ctaLine}
 
-Write the complete production script now.`;
+HOOK TO USE (start the script with this, word-for-word):
+"${selectedHook || 'Write the strongest hook you can for this topic.'}"
 
-    const chatCompletion = await groq.chat.completions.create({
-      messages: [{ role: 'user', content: `${systemPrompt}\n\n${userContent}` }],
-      model: 'llama-3.3-70b-versatile',
-      temperature: 0.85,
-      max_tokens: isLongForm ? 4096 : 2048,
+Write the full script now.`;
+
+    const model = genAI.getGenerativeModel({
+      model: 'gemini-2.5-flash',
+      systemInstruction: systemPrompt,
     });
 
-    return NextResponse.json({ script: chatCompletion.choices[0].message.content });
+    const result = await model.generateContent({
+      contents: [{ role: 'user', parts: [{ text: userContent }] }],
+      generationConfig: {
+        temperature: 0.92,
+        maxOutputTokens: isLongForm ? 4096 : 2048,
+      },
+    });
+
+    return NextResponse.json({ script: result.response.text() });
   } catch (err) {
     if (err.status === 401) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (err.message?.includes('API_KEY_INVALID') || err.message?.includes('API key not valid')) {
+      return NextResponse.json({ error: 'AI service configuration error.' }, { status: 500 });
+    }
     console.error('Generate script error:', err);
     return NextResponse.json({ error: 'Failed to write script.' }, { status: 500 });
   }
