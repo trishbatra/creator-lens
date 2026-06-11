@@ -46,6 +46,12 @@ import { AuthContext } from '@/components/providers/AuthProvider';
 import BrandMark from '@/components/ui/BrandMark';
 import AnimatedStat from '@/components/ui/AnimatedStat';
 import MotionAtmosphere from '@/components/ui/MotionAtmosphere';
+import AmbientGlyphs from '@/components/ui/AmbientGlyphs';
+import RotatingWord from '@/components/ui/RotatingWord';
+import TiltCard from '@/components/ui/TiltCard';
+import { CommentCard, SfxCard, StatCard, SubsCard } from '@/components/ui/FloatingStudio';
+import ThemeToggle from '@/components/ui/ThemeToggle';
+import { Starburst } from '@/components/ui/Doodles';
 import ScriptModal, { stripMarkdown } from '@/components/ScriptModal';
 import EditSection from '@/components/EditSection';
 
@@ -99,6 +105,7 @@ const Dashboard = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [history, setHistory] = useState([]);
   const [historyPage, setHistoryPage] = useState(1);
+  const [expandedAudits, setExpandedAudits] = useState({});
 
   const [verdictExpanded, setVerdictExpanded] = useState(false);
   const [activeIdea, setActiveIdea] = useState(null);
@@ -494,6 +501,7 @@ const Dashboard = () => {
       style={{ background: 'var(--bg)', color: 'var(--text-1)' }}
     >
       <MotionAtmosphere intensity="dense" />
+      <AmbientGlyphs />
       <ScriptModal
         activeIdea={activeIdea}
         closeScriptModal={closeScriptModal}
@@ -516,7 +524,7 @@ const Dashboard = () => {
       <header
         className="sticky top-0 z-40 backdrop-blur-xl"
         style={{
-          background: 'rgba(8,8,8,0.78)',
+          background: 'var(--nav-bg)',
           borderBottom: '1px solid var(--border)',
           boxShadow: '0 18px 45px rgba(0,0,0,0.28)',
         }}
@@ -550,6 +558,7 @@ const Dashboard = () => {
 
           {/* Right side */}
           <div className="flex items-center gap-2 sm:gap-2.5">
+            <ThemeToggle />
             {results && (
               <button
                 onClick={exportPDF}
@@ -677,7 +686,41 @@ const Dashboard = () => {
             >
               <p className="label mb-6">.01</p>
 
-              <motion.div variants={staggered} className="leading-none">
+              {/* Floating product cards flanking the headline */}
+              <div className="pointer-events-none absolute -left-40 top-10 hidden -rotate-6 xl:block">
+                <motion.div
+                  animate={{ y: [0, -11, 0] }}
+                  transition={{ duration: 5.6, repeat: Infinity, ease: 'easeInOut' }}
+                >
+                  <SfxCard />
+                </motion.div>
+              </div>
+              <div className="pointer-events-none absolute -right-36 top-28 hidden rotate-6 xl:block">
+                <motion.div
+                  animate={{ y: [0, -9, 0] }}
+                  transition={{ duration: 6.4, repeat: Infinity, ease: 'easeInOut', delay: 0.9 }}
+                >
+                  <StatCard />
+                </motion.div>
+              </div>
+              <div className="pointer-events-none absolute -left-48 top-56 hidden rotate-3 xl:block">
+                <motion.div
+                  animate={{ y: [0, -10, 0] }}
+                  transition={{ duration: 6.8, repeat: Infinity, ease: 'easeInOut', delay: 1.6 }}
+                >
+                  <CommentCard />
+                </motion.div>
+              </div>
+              <div className="pointer-events-none absolute -right-40 top-72 hidden -rotate-3 xl:block">
+                <motion.div
+                  animate={{ y: [0, -8, 0] }}
+                  transition={{ duration: 5.9, repeat: Infinity, ease: 'easeInOut', delay: 2.2 }}
+                >
+                  <SubsCard />
+                </motion.div>
+              </div>
+
+              <motion.div variants={staggered} className="relative leading-none">
                 <motion.p
                   variants={revealUp}
                   className="font-display block"
@@ -685,13 +728,14 @@ const Dashboard = () => {
                 >
                   GROW YOUR
                 </motion.p>
-                <motion.p
-                  variants={revealUp}
-                  className="font-display gradient-text-red block"
-                  style={{ fontSize: 'clamp(4.5rem, 10vw, 8rem)', lineHeight: 0.9 }}
-                >
-                  CHANNEL.
+                <motion.p variants={revealUp} className="block">
+                  <RotatingWord
+                    words={['CHANNEL.', 'VIEWS.', 'HOOKS.', 'STORY.', 'EMPIRE.']}
+                    className="font-display gradient-text-red"
+                    style={{ fontSize: 'clamp(4.5rem, 10vw, 8rem)', lineHeight: 0.9 }}
+                  />
                 </motion.p>
+                <Starburst className="spin-slow absolute -top-3 right-[12%] h-10 w-10" />
               </motion.div>
 
               <motion.p
@@ -715,11 +759,9 @@ const Dashboard = () => {
             >
 
               {/* Card 1: YouTube OAuth */}
-              <motion.div
-                variants={revealUp}
-                whileHover={{ y: -4 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-                className="glass-panel interactive-card flex flex-col overflow-hidden rounded-2xl p-6"
+              <motion.div variants={revealUp}>
+              <TiltCard
+                className="glass-panel interactive-card flex h-full flex-col overflow-hidden rounded-2xl p-6"
                 style={{
                   border: '1px solid var(--border)',
                 }}
@@ -788,14 +830,13 @@ const Dashboard = () => {
                   )}
                   {loading ? 'Connecting...' : 'Connect'}
                 </button>
+              </TiltCard>
               </motion.div>
 
               {/* Card 2: Screenshots */}
-              <motion.div
-                variants={revealUp}
-                whileHover={{ y: -4 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-                className="glass-panel interactive-card flex flex-col overflow-hidden rounded-2xl p-6"
+              <motion.div variants={revealUp}>
+              <TiltCard
+                className="glass-panel interactive-card flex h-full flex-col overflow-hidden rounded-2xl p-6"
                 style={{
                   border: '1px solid var(--border)',
                 }}
@@ -958,6 +999,7 @@ const Dashboard = () => {
                     </button>
                   </div>
                 )}
+              </TiltCard>
               </motion.div>
             </motion.div>
 
@@ -993,166 +1035,198 @@ const Dashboard = () => {
                         {historyPage} / {Math.ceil(history.length / 4)}
                       </span>
                       <div className="flex items-center gap-1.5">
-                        <button
+                        <motion.button
                           onClick={() => setHistoryPage(p => Math.max(1, p - 1))}
                           disabled={historyPage === 1}
-                          className="grid h-8 w-8 place-items-center rounded-lg transition-all duration-150 disabled:pointer-events-none disabled:opacity-40"
-                          style={{ border: '1px solid var(--border)', color: 'var(--text-3)' }}
+                          whileHover={historyPage === 1 ? {} : { scale: 1.08, y: -1 }}
+                          whileTap={historyPage === 1 ? {} : { scale: 0.95 }}
+                          className="group grid h-10 w-10 place-items-center rounded-xl transition-all duration-200"
+                          style={{
+                            border: '1px solid var(--border)',
+                            background: 'var(--fill-1)',
+                            color: 'var(--text-3)',
+                            opacity: historyPage === 1 ? 0.2 : 1,
+                            cursor: historyPage === 1 ? 'not-allowed' : 'pointer',
+                          }}
                           onMouseEnter={e => {
-                            e.currentTarget.style.borderColor = 'var(--border-strong)';
-                            e.currentTarget.style.color = 'var(--text-1)';
+                            if (historyPage !== 1) {
+                              e.currentTarget.style.borderColor = 'rgba(255, 51, 51, 0.4)';
+                              e.currentTarget.style.color = 'var(--accent)';
+                              e.currentTarget.style.background = 'rgba(255, 51, 51, 0.05)';
+                            }
                           }}
                           onMouseLeave={e => {
                             e.currentTarget.style.borderColor = 'var(--border)';
                             e.currentTarget.style.color = 'var(--text-3)';
+                            e.currentTarget.style.background = 'var(--fill-1)';
                           }}
                         >
-                          <ChevronLeft className="h-4 w-4" />
-                        </button>
-                        <button
+                          <ChevronLeft className="h-5 w-5 transition-transform duration-200 group-hover:-translate-x-0.5" />
+                        </motion.button>
+                        <motion.button
                           onClick={() =>
                             setHistoryPage(p => Math.min(Math.ceil(history.length / 4), p + 1))
                           }
                           disabled={historyPage >= Math.ceil(history.length / 4)}
-                          className="grid h-8 w-8 place-items-center rounded-lg transition-all duration-150 disabled:pointer-events-none disabled:opacity-40"
-                          style={{ border: '1px solid var(--border)', color: 'var(--text-3)' }}
+                          whileHover={historyPage >= Math.ceil(history.length / 4) ? {} : { scale: 1.08, y: -1 }}
+                          whileTap={historyPage >= Math.ceil(history.length / 4) ? {} : { scale: 0.95 }}
+                          className="group grid h-10 w-10 place-items-center rounded-xl transition-all duration-200"
+                          style={{
+                            border: '1px solid var(--border)',
+                            background: 'var(--fill-1)',
+                            color: 'var(--text-3)',
+                            opacity: historyPage >= Math.ceil(history.length / 4) ? 0.2 : 1,
+                            cursor: historyPage >= Math.ceil(history.length / 4) ? 'not-allowed' : 'pointer',
+                          }}
                           onMouseEnter={e => {
-                            e.currentTarget.style.borderColor = 'var(--border-strong)';
-                            e.currentTarget.style.color = 'var(--text-1)';
+                            if (historyPage < Math.ceil(history.length / 4)) {
+                              e.currentTarget.style.borderColor = 'rgba(255, 51, 51, 0.4)';
+                              e.currentTarget.style.color = 'var(--accent)';
+                              e.currentTarget.style.background = 'rgba(255, 51, 51, 0.05)';
+                            }
                           }}
                           onMouseLeave={e => {
                             e.currentTarget.style.borderColor = 'var(--border)';
                             e.currentTarget.style.color = 'var(--text-3)';
+                            e.currentTarget.style.background = 'var(--fill-1)';
                           }}
                         >
-                          <ChevronRight className="h-4 w-4" />
-                        </button>
+                          <ChevronRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                        </motion.button>
                       </div>
                     </div>
                   )}
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                  {history.slice((historyPage - 1) * 4, historyPage * 4).map((item, index) => (
-                    <motion.button
-                      key={item._id || index}
-                      whileHover={{ y: -3 }}
-                      transition={{ duration: 0.2 }}
-                      onClick={() => viewPastAnalysis(item)}
-                      className="glass-panel interactive-card group relative flex w-full flex-col gap-4 overflow-hidden rounded-xl p-5 text-left transition-all duration-200"
-                      style={{ border: '1px solid var(--border)' }}
-                      onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--border-strong)')}
-                      onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className="grid h-10 w-10 place-items-center rounded-xl transition-all duration-200"
-                            style={{ background: 'var(--surface-3)', color: 'var(--text-3)' }}
-                            ref={el => {
-                              if (el) {
-                                el.closest('button').addEventListener('mouseenter', () => {
-                                  el.style.background = 'rgba(255,51,51,0.12)';
-                                  el.style.color = 'var(--accent)';
-                                });
-                                el.closest('button').addEventListener('mouseleave', () => {
-                                  el.style.background = 'var(--surface-3)';
-                                  el.style.color = 'var(--text-3)';
-                                });
-                              }
-                            }}
-                          >
-                            <Activity className="h-5 w-5" />
-                          </div>
-                          <div>
-                            <p
-                              className="font-mono text-sm font-bold"
-                              style={{ color: 'var(--text-1)' }}
-                            >
-                              {item.extractedStats?.subscribers > 0
-                                ? `Channel · ${Number(item.extractedStats.subscribers).toLocaleString()} subs`
-                                : 'Screenshot Audit'}
-                            </p>
-                            <p
-                              className="font-mono text-xs"
-                              style={{ color: 'var(--text-3)' }}
-                            >
-                              {new Date(item.date).toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })}
-                            </p>
-                          </div>
-                        </div>
-                        <ArrowRight
-                          className="h-4 w-4 transition-all duration-200 group-hover:translate-x-0.5"
-                          style={{ color: 'var(--text-4)' }}
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {item.extractedStats?.subscribers !== undefined && (
-                          <span
-                            className="flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs font-semibold"
-                            style={{ background: 'var(--surface-2)', color: 'var(--text-3)' }}
-                          >
-                            <Users className="h-3 w-3" />
-                            {Number(item.extractedStats.subscribers).toLocaleString()} Subs
-                          </span>
-                        )}
-                        {item.extractedStats?.videos !== undefined && (
-                          <span
-                            className="flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs font-semibold"
-                            style={{ background: 'var(--surface-2)', color: 'var(--text-3)' }}
-                          >
-                            <Film className="h-3 w-3" />
-                            {Number(item.extractedStats.videos).toLocaleString()} Videos
-                          </span>
-                        )}
-                        {item.extractedStats?.views !== undefined && item.extractedStats.views > 0 && (
-                          <span
-                            className="flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs font-semibold"
-                            style={{ background: 'var(--surface-2)', color: 'var(--text-3)' }}
-                          >
-                            <Eye className="h-3 w-3" />
-                            {Number(item.extractedStats.views).toLocaleString()} Views
-                          </span>
-                        )}
-                      </div>
-
-                      {item.verdict && (
-                        <p
-                          className="line-clamp-2 text-xs leading-5"
-                          style={{ color: 'var(--text-3)' }}
-                        >
-                          &ldquo;{item.verdict}&rdquo;
-                        </p>
-                      )}
-
-                      <div
-                        className="flex items-center gap-4 pt-3 font-mono text-xs font-semibold uppercase"
+                  {history.slice((historyPage - 1) * 4, historyPage * 4).map((item, index) => {
+                    const auditKey = item._id || `${historyPage}-${index}`;
+                    const isExpanded = !!expandedAudits[auditKey];
+                    const isChannel = item.extractedStats?.subscribers > 0;
+                    return (
+                      <motion.div
+                        key={auditKey}
+                        whileHover={{ y: -4 }}
+                        transition={{ duration: 0.25, ease: [0.25, 1, 0.5, 1] }}
+                        onClick={() => viewPastAnalysis(item)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={e => { if (e.key === 'Enter') viewPastAnalysis(item); }}
+                        className="group relative flex w-full cursor-pointer flex-col rounded-2xl p-5 text-left"
                         style={{
-                          borderTop: '1px solid var(--border)',
-                          color: 'var(--text-4)',
-                          letterSpacing: '0.1em',
+                          background: 'var(--surface)',
+                          border: '1px solid var(--border)',
+                          transition: 'border-color 0.2s ease',
                         }}
+                        onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(255,51,51,0.32)')}
+                        onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
                       >
-                        {item.shorts?.length > 0 && (
-                          <span className="flex items-center gap-1.5 transition-colors group-hover:text-[var(--accent)]">
-                            <Sparkles className="h-3 w-3" />
-                            {item.shorts.length} Shorts
-                          </span>
+                        {/* Header */}
+                        <div className="mb-4 flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
+                              style={{
+                                background: isChannel ? 'rgba(255,51,51,0.1)' : 'var(--surface-3)',
+                                color: isChannel ? 'var(--accent)' : 'var(--text-3)',
+                              }}
+                            >
+                              <Activity className="h-4 w-4" />
+                            </div>
+                            <div>
+                              <p className="font-mono text-sm font-bold" style={{ color: 'var(--text-1)' }}>
+                                {isChannel ? 'Channel Audit' : 'Screenshot Audit'}
+                              </p>
+                              <p className="mt-0.5 font-mono text-[9px] uppercase tracking-widest" style={{ color: 'var(--text-3)' }}>
+                                {new Date(item.date).toLocaleDateString('en-US', {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  year: 'numeric',
+                                })}
+                              </p>
+                            </div>
+                          </div>
+                          <ArrowRight
+                            className="h-4 w-4 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[var(--accent)]"
+                            style={{ color: 'var(--text-4)' }}
+                          />
+                        </div>
+
+                        {/* Stats */}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[11px] font-bold">
+                          {item.extractedStats?.subscribers !== undefined && (
+                            <span className="flex items-center gap-1.5" style={{ color: 'var(--text-2)' }}>
+                              <Users className="h-3 w-3 shrink-0" style={{ color: 'var(--accent)' }} />
+                              {Number(item.extractedStats.subscribers).toLocaleString()} subs
+                            </span>
+                          )}
+                          {item.extractedStats?.videos !== undefined && (
+                            <span className="flex items-center gap-1.5" style={{ color: 'var(--text-2)' }}>
+                              <Film className="h-3 w-3 shrink-0" style={{ color: 'var(--accent-2)' }} />
+                              {Number(item.extractedStats.videos).toLocaleString()} videos
+                            </span>
+                          )}
+                          {item.extractedStats?.views !== undefined && item.extractedStats.views > 0 && (
+                            <span className="flex items-center gap-1.5" style={{ color: 'var(--text-2)' }}>
+                              <Eye className="h-3 w-3 shrink-0" style={{ color: 'var(--accent-3)' }} />
+                              {Number(item.extractedStats.views).toLocaleString()} views
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Verdict + read more */}
+                        {item.verdict && (
+                          <div className="mt-4 flex-1">
+                            <p
+                              className={cn('text-xs leading-5 transition-all duration-200', !isExpanded && 'line-clamp-3')}
+                              style={{ color: 'var(--text-2)' }}
+                            >
+                              {item.verdict}
+                            </p>
+                            {item.verdict.length > 170 && (
+                              <button
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  setExpandedAudits(prev => ({ ...prev, [auditKey]: !isExpanded }));
+                                }}
+                                className="mt-2 flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.12em] transition-colors"
+                                style={{ color: 'var(--accent)' }}
+                                onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-1)')}
+                                onMouseLeave={e => (e.currentTarget.style.color = 'var(--accent)')}
+                              >
+                                {isExpanded ? 'Show less' : 'Read more'}
+                                <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', isExpanded && 'rotate-180')} />
+                              </button>
+                            )}
+                          </div>
                         )}
-                        {item.longForm?.length > 0 && (
-                          <span className="flex items-center gap-1.5 transition-colors group-hover:text-[var(--accent)]">
-                            <Play className="h-3 w-3" />
-                            {item.longForm.length} Long-form
+
+                        {/* Footer */}
+                        <div className="mt-4 flex items-center justify-between pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+                          <div className="flex items-center gap-3 font-mono text-[9px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-3)' }}>
+                            {item.shorts?.length > 0 && (
+                              <span className="flex items-center gap-1">
+                                <Sparkles className="h-3 w-3" style={{ color: 'var(--accent)' }} />
+                                {item.shorts.length} shorts
+                              </span>
+                            )}
+                            {item.longForm?.length > 0 && (
+                              <span className="flex items-center gap-1">
+                                <Play className="h-3 w-3" style={{ color: 'var(--accent-3)' }} />
+                                {item.longForm.length} long-form
+                              </span>
+                            )}
+                          </div>
+                          <span
+                            className="rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold transition-all duration-200 group-hover:text-white"
+                            style={{ border: '1px solid var(--border)', color: 'var(--text-3)' }}
+                          >
+                            Open audit →
                           </span>
-                        )}
-                      </div>
-                    </motion.button>
-                  ))}
+                        </div>
+                      </motion.div>
+                    );
+                  })}
                 </div>
               </motion.div>
             )}
@@ -1264,7 +1338,7 @@ const Dashboard = () => {
                       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                       className="relative overflow-hidden rounded-xl p-6"
                       style={{
-                        background: 'rgba(255,255,255,0.035)',
+                        background: 'var(--fill-1)',
                         borderLeft: '3px solid var(--accent)',
                         border: '1px solid var(--border)',
                         borderLeftColor: 'var(--accent)',
@@ -1316,7 +1390,7 @@ const Dashboard = () => {
                       transition={{ delay: 0.2, duration: 0.5 }}
                       className="flex flex-col items-center gap-4 rounded-xl p-8 text-center"
                       style={{
-                        background: 'rgba(255,255,255,0.035)',
+                        background: 'var(--fill-1)',
                         border: '1px solid var(--border)',
                       }}
                     >
@@ -1390,7 +1464,7 @@ const Dashboard = () => {
                             margin={{ top: 16, right: 16, left: 0, bottom: 8 }}
                             barSize={40}
                           >
-                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--fill-2)" vertical={false} />
                             <XAxis
                               dataKey="name"
                               stroke="var(--text-4)"
@@ -1413,7 +1487,7 @@ const Dashboard = () => {
                                 fontWeight: 700,
                                 fontSize: '13px',
                               }}
-                              cursor={{ fill: 'rgba(255,255,255,0.02)' }}
+                              cursor={{ fill: 'var(--fill-1)' }}
                             />
                             <Legend
                               wrapperStyle={{

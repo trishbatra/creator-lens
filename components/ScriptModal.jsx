@@ -343,49 +343,59 @@ const ScriptModal = ({
                 <div className="space-y-8">
                   {/* Approach */}
                   <div>
-                    <p className="label mb-4">Your approach</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {approachOptions.map(opt => (
-                        <button
-                          key={opt.value}
-                          onClick={() => setScriptPrefs({ ...scriptPrefs, approach: opt.value })}
-                          className="flex flex-col gap-1 rounded-xl px-4 py-3 text-left transition-all duration-200"
-                          style={{
-                            background: scriptPrefs.approach === opt.value ? 'rgba(255,51,51,0.1)' : 'var(--surface-2)',
-                            border: scriptPrefs.approach === opt.value ? '1px solid rgba(255,51,51,0.4)' : '1px solid var(--border)',
-                            color: scriptPrefs.approach === opt.value ? 'var(--text-1)' : 'var(--text-3)',
-                          }}
-                          onMouseEnter={e => { if (scriptPrefs.approach !== opt.value) { e.currentTarget.style.borderColor = 'var(--border-strong)'; e.currentTarget.style.color = 'var(--text-2)'; }}}
-                          onMouseLeave={e => { if (scriptPrefs.approach !== opt.value) { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-3)'; }}}
-                        >
-                          <span className="text-xs font-bold font-mono">{opt.label}</span>
-                          <span className="text-[10px] font-medium opacity-60">{opt.desc}</span>
-                        </button>
-                      ))}
+                    <p className="label mb-3">Your approach</p>
+                    <div className="grid gap-1 sm:grid-cols-2">
+                      {approachOptions.map(opt => {
+                        const selected = scriptPrefs.approach === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            onClick={() => setScriptPrefs({ ...scriptPrefs, approach: opt.value })}
+                            className="flex items-start gap-3 rounded-xl px-3 py-3 text-left transition-all duration-200"
+                            style={{ background: selected ? 'rgba(255,51,51,0.07)' : 'transparent' }}
+                            onMouseEnter={e => { if (!selected) e.currentTarget.style.background = 'var(--fill-1)'; }}
+                            onMouseLeave={e => { if (!selected) e.currentTarget.style.background = 'transparent'; }}
+                          >
+                            <span
+                              className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full transition-all duration-200"
+                              style={{ border: selected ? '1.5px solid var(--accent)' : '1.5px solid var(--text-4)' }}
+                            >
+                              {selected && <span className="h-2 w-2 rounded-full" style={{ background: 'var(--accent)' }} />}
+                            </span>
+                            <span>
+                              <span
+                                className="block font-mono text-xs font-bold transition-colors duration-200"
+                                style={{ color: selected ? 'var(--text-1)' : 'var(--text-2)' }}
+                              >
+                                {opt.label}
+                              </span>
+                              <span className="mt-0.5 block text-[11px] font-medium" style={{ color: 'var(--text-3)' }}>
+                                {opt.desc}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
                   {/* Language */}
-                  <div className="rounded-xl p-4" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
-                    <ToggleGroup
-                      label="Language"
-                      icon={Languages}
-                      options={languageOptions}
-                      value={scriptPrefs.language}
-                      onChange={value => setScriptPrefs({ ...scriptPrefs, language: value })}
-                    />
-                  </div>
+                  <ToggleGroup
+                    label="Language"
+                    icon={Languages}
+                    options={languageOptions}
+                    value={scriptPrefs.language}
+                    onChange={value => setScriptPrefs({ ...scriptPrefs, language: value })}
+                  />
 
                   {/* CTA */}
-                  <div className="rounded-xl p-4" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
-                    <ToggleGroup
-                      label="Call to action"
-                      icon={Clipboard}
-                      options={ctaOptions}
-                      value={scriptPrefs.cta}
-                      onChange={value => setScriptPrefs({ ...scriptPrefs, cta: value })}
-                    />
-                  </div>
+                  <ToggleGroup
+                    label="Call to action"
+                    icon={Clipboard}
+                    options={ctaOptions}
+                    value={scriptPrefs.cta}
+                    onChange={value => setScriptPrefs({ ...scriptPrefs, cta: value })}
+                  />
 
                   {/* Notes */}
                   <div>
@@ -400,9 +410,9 @@ const ScriptModal = ({
                       onChange={e => setScriptPrefs({ ...scriptPrefs, notes: e.target.value })}
                       placeholder={`Tell me your spin on "${activeIdea?.title || 'this idea'}"\n\nE.g. the specific angle, facts you already know, what makes your take different.`}
                       className="h-28 w-full resize-none rounded-xl px-4 py-3 text-sm font-medium outline-none transition-all duration-200 placeholder:text-[var(--text-4)]"
-                      style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text-1)' }}
+                      style={{ background: 'var(--fill-1)', border: '1px solid transparent', color: 'var(--text-1)' }}
                       onFocus={e => (e.currentTarget.style.borderColor = 'rgba(255,51,51,0.4)')}
-                      onBlur={e => (e.currentTarget.style.borderColor = 'var(--border)')}
+                      onBlur={e => (e.currentTarget.style.borderColor = 'transparent')}
                     />
                   </div>
 
@@ -442,7 +452,7 @@ const ScriptModal = ({
                     </button>
                   </div>
 
-                  <div className="space-y-3">
+                  <div className="space-y-1">
                     {(hookOptions || []).map((hook, idx) => {
                       const angle = HOOK_ANGLES[idx] || { label: `Hook ${idx + 1}`, emoji: '⚡' };
                       const isSelected = selectedHook === hook;
@@ -450,35 +460,42 @@ const ScriptModal = ({
                         <motion.button
                           key={idx}
                           onClick={() => setSelectedHook(isSelected ? null : hook)}
-                          whileHover={{ scale: 1.005 }}
-                          whileTap={{ scale: 0.998 }}
-                          className="w-full rounded-xl p-4 text-left transition-all duration-200"
-                          style={{
-                            background: isSelected ? 'rgba(255,51,51,0.08)' : 'var(--surface-2)',
-                            border: isSelected ? '1px solid rgba(255,51,51,0.4)' : '1px solid var(--border)',
-                          }}
-                          onMouseEnter={e => { if (!isSelected) e.currentTarget.style.borderColor = 'var(--border-strong)'; }}
-                          onMouseLeave={e => { if (!isSelected) e.currentTarget.style.borderColor = 'var(--border)'; }}
+                          whileTap={{ scale: 0.995 }}
+                          className="relative w-full rounded-xl p-4 pl-6 text-left transition-all duration-200"
+                          style={{ background: isSelected ? 'rgba(255,51,51,0.07)' : 'transparent' }}
+                          onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = 'var(--fill-1)'; }}
+                          onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = 'transparent'; }}
                         >
-                          <div className="mb-2 flex items-center justify-between">
+                          {/* Accent rail */}
+                          <span
+                            className="absolute bottom-4 left-1.5 top-4 w-[3px] rounded-full transition-all duration-200"
+                            style={{ background: isSelected ? 'var(--accent)' : 'var(--surface-3)' }}
+                          />
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="min-w-0">
+                              <span
+                                className="font-mono text-[9px] font-bold uppercase tracking-widest"
+                                style={{ color: isSelected ? 'var(--accent)' : 'var(--text-3)' }}
+                              >
+                                {angle.emoji} {angle.label}
+                              </span>
+                              <p
+                                className="mt-1.5 text-sm leading-relaxed transition-colors duration-200"
+                                style={{ color: isSelected ? 'var(--text-1)' : 'var(--text-2)' }}
+                              >
+                                {hook}
+                              </p>
+                            </div>
                             <span
-                              className="rounded-md px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest"
+                              className="mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full transition-all duration-200"
                               style={{
-                                background: isSelected ? 'rgba(255,51,51,0.15)' : 'var(--surface-3)',
-                                color: isSelected ? 'var(--accent)' : 'var(--text-3)',
+                                border: isSelected ? 'none' : '1.5px solid var(--text-4)',
+                                background: isSelected ? 'var(--accent)' : 'transparent',
                               }}
                             >
-                              {angle.emoji} {angle.label}
+                              {isSelected && <Check className="h-3 w-3 text-white" />}
                             </span>
-                            {isSelected && (
-                              <span className="flex h-5 w-5 items-center justify-center rounded-full" style={{ background: 'var(--accent)' }}>
-                                <Check className="h-3 w-3 text-white" />
-                              </span>
-                            )}
                           </div>
-                          <p className="text-sm leading-relaxed" style={{ color: isSelected ? 'var(--text-1)' : 'var(--text-2)' }}>
-                            {hook}
-                          </p>
                         </motion.button>
                       );
                     })}

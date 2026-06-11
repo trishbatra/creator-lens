@@ -26,6 +26,7 @@ import { jsPDF } from 'jspdf';
 import ToggleGroup from '@/components/ui/ToggleGroup';
 import BeatCard from '@/components/ui/BeatCard';
 import ChecklistItem from '@/components/ui/ChecklistItem';
+import { CommentCard, SfxCard, StatCard, SubsCard } from '@/components/ui/FloatingStudio';
 
 const cn = (...classes) => classes.filter(Boolean).join(' ');
 
@@ -48,7 +49,7 @@ const StylePicker = ({ value, onChange }) => {
   return (
     <div>
       <p className="label mb-3" style={{ color: 'var(--text-3)' }}>Edit style</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="flex flex-wrap gap-2">
         {Object.entries(STYLE_META).map(([style, meta]) => {
           const isSelected = selectedStyles.includes(style);
           const IconComponent = meta.icon;
@@ -56,22 +57,16 @@ const StylePicker = ({ value, onChange }) => {
             <button
               key={style}
               onClick={() => onChange(style)}
-              className="relative flex flex-col items-start rounded-xl p-3.5 text-left transition-all duration-200"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 font-mono text-xs font-bold transition-all duration-200"
               style={{
-                background: isSelected ? meta.color : 'var(--surface-2)',
-                border: `1px solid ${isSelected ? meta.ring : 'var(--border)'}`,
-                boxShadow: isSelected ? `0 0 12px ${meta.ring}` : 'none',
+                border: isSelected ? `1px solid ${meta.ring}` : '1px solid var(--border)',
+                background: isSelected ? meta.color : 'var(--fill-1)',
+                color: isSelected ? 'var(--text-1)' : 'var(--text-3)',
               }}
             >
-              <IconComponent className={cn('mb-2 h-5 w-5')} style={{ color: isSelected ? 'var(--text-1)' : 'var(--text-3)' }} />
-              <span className="text-xs font-bold font-mono" style={{ color: isSelected ? 'var(--text-1)' : 'var(--text-2)' }}>
-                {style}
-              </span>
-              {isSelected && (
-                <div className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full" style={{ background: 'var(--accent)' }}>
-                  <Check className="h-3 w-3 text-white" />
-                </div>
-              )}
+              <IconComponent className="h-3.5 w-3.5" />
+              {style}
+              {isSelected && <Check className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />}
             </button>
           );
         })}
@@ -294,10 +289,10 @@ const EditSection = ({ token, preloadScript }) => {
                   value={script}
                   onChange={e => setScript(e.target.value)}
                   placeholder="Hook: 'Did you know 73% of creators...' / Build up / Payoff..."
-                  className="h-48 w-full resize-none rounded-xl px-4 py-3.5 text-sm leading-6 text-white outline-none transition-colors"
-                  style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', fontFamily: "'Space Grotesk', monospace" }}
+                  className="h-48 w-full resize-none rounded-xl px-4 py-3.5 text-sm leading-6 text-[var(--text-1)] outline-none transition-colors"
+                  style={{ background: 'var(--fill-1)', border: '1px solid transparent', fontFamily: "'Space Grotesk', monospace" }}
                   onFocus={e => (e.currentTarget.style.borderColor = 'rgba(255,51,51,0.4)')}
-                  onBlur={e => (e.currentTarget.style.borderColor = 'var(--border)')}
+                  onBlur={e => (e.currentTarget.style.borderColor = 'transparent')}
                 />
                 <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-3)' }}>
                   <div className="h-full rounded-full transition-all duration-300" style={{ width: `${charPct}%`, background: 'linear-gradient(to right, var(--accent), #ff8c33)' }} />
@@ -337,10 +332,10 @@ const EditSection = ({ token, preloadScript }) => {
                   value={footageNotes}
                   onChange={e => setFootageNotes(e.target.value)}
                   placeholder="e.g. talking-head + screen recording + 1 outdoor B-roll clip"
-                  className="h-20 w-full resize-none rounded-xl px-4 py-3 text-sm leading-6 text-white outline-none transition-colors"
-                  style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', fontFamily: 'Outfit, sans-serif' }}
+                  className="h-20 w-full resize-none rounded-xl px-4 py-3 text-sm leading-6 text-[var(--text-1)] outline-none transition-colors"
+                  style={{ background: 'var(--fill-1)', border: '1px solid transparent', fontFamily: 'Outfit, sans-serif' }}
                   onFocus={e => (e.currentTarget.style.borderColor = 'rgba(255,51,51,0.3)')}
-                  onBlur={e => (e.currentTarget.style.borderColor = 'var(--border)')}
+                  onBlur={e => (e.currentTarget.style.borderColor = 'transparent')}
                 />
               </div>
 
@@ -370,11 +365,6 @@ const EditSection = ({ token, preloadScript }) => {
                 onMouseEnter={e => { if (!editLoading) e.currentTarget.style.background = 'var(--accent-hover)'; }}
                 onMouseLeave={e => (e.currentTarget.style.background = 'var(--accent)')}
               >
-                {!editLoading && (
-                  <motion.div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent"
-                    initial={{ x: '-100%' }} animate={{ x: '200%' }}
-                    transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 2.5 }} />
-                )}
                 {editLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Wand2 className="h-5 w-5" />}
                 {editLoading ? 'Building your edit plan...' : 'Generate Edit Plan'}
                 {!editLoading && <Zap className="h-4 w-4 opacity-70" />}
@@ -388,29 +378,49 @@ const EditSection = ({ token, preloadScript }) => {
           <AnimatePresence initial={false}>
             {!editPlan ? (
               <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                className="interactive-card grid min-h-[580px] place-items-center overflow-hidden rounded-xl p-8 text-center"
-                style={{ border: '1px dashed var(--border-strong)', background: 'rgba(255,255,255,0.03)' }}>
-                <div className="max-w-md">
+                className="relative grid min-h-[580px] place-items-center overflow-hidden rounded-xl p-8 text-center">
+                {/* Floating studio cards */}
+                <div className="pointer-events-none absolute left-4 top-10 hidden -rotate-6 lg:block">
+                  <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 5.6, repeat: Infinity, ease: 'easeInOut' }}>
+                    <SfxCard />
+                  </motion.div>
+                </div>
+                <div className="pointer-events-none absolute right-4 top-24 hidden rotate-6 lg:block">
+                  <motion.div animate={{ y: [0, -9, 0] }} transition={{ duration: 6.4, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}>
+                    <StatCard />
+                  </motion.div>
+                </div>
+                <div className="pointer-events-none absolute bottom-10 left-8 hidden rotate-3 lg:block">
+                  <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }}>
+                    <CommentCard />
+                  </motion.div>
+                </div>
+                <div className="pointer-events-none absolute bottom-16 right-8 hidden -rotate-3 lg:block">
+                  <motion.div animate={{ y: [0, -11, 0] }} transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut', delay: 2.1 }}>
+                    <SubsCard />
+                  </motion.div>
+                </div>
+
+                <div className="relative z-10 max-w-md">
                   <motion.div
                     animate={{ rotate: [0, 8, -8, 0] }}
                     transition={{ duration: 3, repeat: Infinity }}
-                    className="mx-auto mb-6 grid h-16 w-16 place-items-center rounded-2xl text-white"
+                    className="mx-auto mb-6 grid h-16 w-16 place-items-center rounded-2xl"
                     style={{ background: 'rgba(255,51,51,0.12)', border: '1px solid rgba(255,51,51,0.3)' }}
                   >
                     <Wand2 className="h-7 w-7" style={{ color: 'var(--accent)' }} />
                   </motion.div>
                   <h2 className="font-display text-4xl" style={{ color: 'var(--text-1)' }}>YOUR EDIT MAP</h2>
-                  <p className="mt-1 font-display text-4xl" style={{ color: 'var(--text-3)' }}>LIVES HERE.</p>
+                  <p className="text-outline mt-1 font-display text-4xl">LIVES HERE.</p>
                   <p className="mt-4 text-sm leading-6 font-medium" style={{ color: 'var(--text-3)' }}>
                     Paste a script on the left and hit Generate. You will get beat-by-beat visual instructions, SFX hunts, meme ideas, stock links, and a full checklist.
                   </p>
-                  <div className="mt-8 grid gap-2 sm:grid-cols-3">
-                    {[{ icon: TimerReset, label: 'Beat map' }, { icon: Volume2, label: 'SFX hunt' }, { icon: Clipboard, label: 'Caption cuts' }].map(({ icon: Icon, label }) => (
-                      <div key={label} className="rounded-xl px-3 py-3" style={{ background: 'var(--surface-3)', border: '1px solid var(--border)' }}>
-                        <Icon className="mx-auto h-5 w-5" style={{ color: 'var(--accent)' }} />
-                        <p className="mt-1 text-[10px] font-bold font-mono uppercase tracking-[0.14em]" style={{ color: 'var(--text-3)' }}>{label}</p>
-                      </div>
-                    ))}
+                  <div className="mt-6 flex items-center justify-center gap-3 font-mono text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--text-3)' }}>
+                    Beat map
+                    <span style={{ color: 'var(--accent)' }}>✦</span>
+                    SFX hunt
+                    <span style={{ color: 'var(--accent)' }}>✦</span>
+                    Caption cuts
                   </div>
                 </div>
               </motion.div>
@@ -418,7 +428,7 @@ const EditSection = ({ token, preloadScript }) => {
               <motion.div key="results" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
 
                 {/* Summary */}
-                <div className="interactive-card relative overflow-hidden rounded-xl p-6" style={{ background: 'rgba(255,255,255,0.035)', borderLeft: '3px solid var(--accent)', border: '1px solid var(--border)', borderLeftColor: 'var(--accent)' }}>
+                <div className="interactive-card relative overflow-hidden rounded-xl p-6" style={{ background: 'var(--fill-1)', borderLeft: '3px solid var(--accent)', border: '1px solid var(--border)', borderLeftColor: 'var(--accent)' }}>
                   <div className="absolute right-4 top-4">
                     <span className="rounded-full px-3 py-1 text-xs font-bold font-mono" style={{ background: 'rgba(255,51,51,0.1)', border: '1px solid rgba(255,51,51,0.25)', color: 'var(--accent)' }}>
                       {styleLabel}

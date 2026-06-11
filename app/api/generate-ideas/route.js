@@ -20,7 +20,28 @@ export async function POST(request) {
       vibes = [],
     } = await request.json();
 
-    const vibeList = vibes.length > 0 ? vibes.join(', ') : 'mind-blowing facts, science';
+    const requestedVibes = vibes.length > 0 ? vibes : ['mind-blowing', 'science'];
+    const vibeList = requestedVibes.join(', ');
+
+    const VIBE_DEFINITIONS = {
+      'mind-blowing':
+        'mind-blowing: shocking REAL facts, "wait what?" reveals, counterintuitive truths that make jaws drop',
+      comedy:
+        "comedy: the TITLE itself must be funny, absurd, witty, or pun-based — if you read it and don't smirk, it's wrong. Comedy ideas should feel like a joke setup or something ridiculous.",
+      science:
+        'science: real discoveries, biology, physics, space, human body — framed as surprising revelations',
+      mystery:
+        'mystery: REAL documented unsolved mysteries, disappearances, eerie historical events, true crime cases — things people can Google and find articles about (like Dyatlov Pass, MH370, the Somerton Man)',
+      psychology:
+        'psychology: real cognitive biases, named experiments, social dynamics, how the mind actually works',
+      history:
+        'history: real forgotten historical events, surprising backstories, "the real story behind X"',
+      money:
+        'money: wealth psychology, real economic facts, personal finance reveals',
+    };
+    const vibeDefinitions = requestedVibes
+      .map(v => `- ${VIBE_DEFINITIONS[v] || v}`)
+      .join('\n');
 
     const audienceList = Array.isArray(audience) ? audience.join(', ') : audience;
 
@@ -77,19 +98,22 @@ Use the AI analysis above to understand what this channel is struggling with and
 
 CHANNEL NICHE RULE: If the AI analysis identifies a specific content niche (science facts, tech, finance, cooking, fitness, vlog, comedy, software, etc.), every idea MUST be directly relevant to that niche. A science-facts channel gets science/psychology/history fact ideas. A finance channel gets money/wealth ideas. A tech channel gets tech/software ideas. Do NOT generate generic unrelated viral topics that ignore what the channel actually makes. If no channel data is available, generate broadly relevant ideas.
 
-CONTENT VIBE MIX: The creator wants ideas in these styles: ${vibeList}.
-Distribute ideas across these vibes — don't cluster all of one type together. Alternate.
+━━━ CONTENT VIBES (STRICT) ━━━
+The creator selected ONLY these vibes: ${vibeList}.
+EVERY single idea must belong to one of those selected vibes — no exceptions. Do NOT generate ideas in other styles (no comedy if comedy wasn't selected, no psychology if psychology wasn't selected, etc.). If only one vibe is selected, ALL ideas are that vibe. If several, distribute roughly evenly and alternate.
 
-VIBE DEFINITIONS — follow these exactly when assigning vibe to each idea:
-- mind-blowing: shocking facts, "wait what?" reveals, counterintuitive truths that make jaws drop
-- comedy: the TITLE itself must be funny, absurd, witty, or pun-based — if you read it and don't smirk, it's wrong. Comedy ideas should feel like a joke setup or something ridiculous. Examples: "Why your sleep paralysis demon has better posture than you", "The scientific reason you talk to yourself like an idiot when alone"
-- science: discoveries, biology, physics, space, human body — framed as surprising revelations
-- mystery: unsolved mysteries, "nobody knows why", eerie events, true crime angles
-- psychology: cognitive biases, social dynamics, human behavior experiments, how the mind works
-- history: forgotten historical events, surprising backstories, "the real story behind X"
-- money: wealth psychology, surprising economic facts, personal finance reveals
+Definitions for the selected vibes:
+${vibeDefinitions}
 
-VIBE ENFORCEMENT: Each idea's title must authentically match its vibe. A "comedy" idea with a generic informational title is a failure. Rewrite it until it's actually funny.
+VIBE ENFORCEMENT: Each idea's title must authentically match its assigned vibe, and the "vibe" field must be exactly one of: ${vibeList}. An idea tagged with a vibe the creator didn't select is a hard failure.
+
+━━━ TRUTH RULE (NON-NEGOTIABLE) ━━━
+Every idea must be grounded in something REAL and verifiable — a documented fact, a named real event, a published study, a real phenomenon a creator could research and script in an afternoon.
+- NO invented statistics ("plants grow 30% faster", "your battery ages exactly at 18 months") — if you can't name where the fact comes from, don't use it
+- NO pseudo-science or made-up "hidden mechanisms"
+- NO fake mysteries — mystery ideas must reference real documented cases or genuinely unexplained phenomena
+- Specific beats vague: "The 1959 Dyatlov Pass incident" is good; "The mysterious thing scientists can't explain" is lazy
+If an idea sounds amazing but is not actually true, it's a failure — the creator will get destroyed in comments for spreading misinformation.
 
 Return ONLY valid JSON with exactly ${shortsCount} shorts and ${longCount} longForm:
 {
@@ -103,7 +127,7 @@ vibe: one word — which of the requested vibes this idea belongs to.`;
     const chatCompletion = await groq.chat.completions.create({
       messages: [{ role: 'user', content: prompt }],
       model: 'openai/gpt-oss-120b',
-      temperature: 0.92,
+      temperature: 0.8,
       max_tokens: 4096,
       response_format: { type: 'json_object' },
     });

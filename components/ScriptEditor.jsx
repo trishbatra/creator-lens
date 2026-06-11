@@ -135,7 +135,7 @@ export default function ScriptEditor({ initialContent, onSave, onCancel }) {
               className="h-4 w-4 rounded-full border transition-transform hover:scale-110"
               style={{
                 background: c.value,
-                borderColor: editor.isActive('textStyle', { color: c.value }) ? 'white' : 'rgba(255,255,255,0.2)',
+                borderColor: editor.isActive('textStyle', { color: c.value }) ? 'white' : 'var(--border-strong)',
               }}
             />
           ))}

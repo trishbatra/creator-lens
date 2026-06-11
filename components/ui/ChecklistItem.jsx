@@ -16,13 +16,13 @@ const ChecklistItem = ({ text }) => {
         'flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition',
         done
           ? 'border-yellow-500/20 bg-yellow-500/5'
-          : 'border-white/10 bg-white/5/5 hover:bg-white/5/10',
+          : 'border-[var(--border)] bg-[var(--fill-1)] hover:bg-[var(--fill-2)]',
       )}
     >
       <div
         className={cn(
           'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition',
-          done ? 'border-yellow-400 bg-yellow-400' : 'border-slate-500',
+          done ? 'border-yellow-400 bg-yellow-400' : 'border-[var(--text-4)]',
         )}
       >
         {done && <Check className="h-3 w-3 text-white" />}
@@ -30,7 +30,7 @@ const ChecklistItem = ({ text }) => {
       <p
         className={cn(
           'text-sm font-bold leading-6 transition',
-          done ? 'text-zinc-500 line-through' : 'text-zinc-300',
+          done ? 'text-[var(--text-3)] line-through' : 'text-[var(--text-2)]',
         )}
       >
         {text}

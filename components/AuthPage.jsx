@@ -1,21 +1,18 @@
 'use client';
 
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import {
-  ArrowRight,
-  Eye,
-  EyeOff,
-  Loader2,
-  PenLine,
-  Search,
-  Sparkles,
-  Zap,
-} from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Loader2, Zap } from 'lucide-react';
 import { AuthContext } from '@/components/providers/AuthProvider';
 import BrandMark from '@/components/ui/BrandMark';
 import MotionAtmosphere from '@/components/ui/MotionAtmosphere';
+import AmbientGlyphs from '@/components/ui/AmbientGlyphs';
+import RotatingWord from '@/components/ui/RotatingWord';
+import Equalizer from '@/components/ui/Equalizer';
+import FloatingStudio, { RecTimecode } from '@/components/ui/FloatingStudio';
+import ThemeToggle from '@/components/ui/ThemeToggle';
+import { Starburst } from '@/components/ui/Doodles';
 
 const cn = (...classes) => classes.filter(Boolean).join(' ');
 
@@ -23,6 +20,17 @@ const revealUp = {
   hidden: { opacity: 0, y: 22, filter: 'blur(7px)' },
   visible: { opacity: 1, y: 0, filter: 'blur(0px)' },
 };
+
+const HERO_WORDS = ['SCRIPT.', 'HOOK.', 'IDEA.', 'SHORT.', 'BANGER.'];
+
+const FEATURES = [
+  'SCRIPT STUDIO',
+  'IDEAS ENGINE',
+  'HOOK GENERATOR',
+  'SFX FINDER',
+  'STOCK FOOTAGE',
+  'CHANNEL AUDIT',
+];
 
 /* ── Password field ──────────────────────────────── */
 const PasswordField = ({ value, onChange }) => {
@@ -42,7 +50,7 @@ const PasswordField = ({ value, onChange }) => {
           value={value}
           onChange={onChange}
           placeholder="••••••••••••"
-          className="w-full bg-transparent pb-2 pt-1 text-base font-medium text-white outline-none placeholder:text-[var(--text-4)] transition-colors"
+          className="w-full bg-transparent pb-2 pt-1 text-base font-medium text-[var(--text-1)] outline-none placeholder:text-[var(--text-4)] transition-colors"
           style={{ borderBottom: '1px solid var(--border-strong)' }}
           onFocus={e => (e.currentTarget.style.borderBottomColor = 'var(--accent)')}
           onBlur={e => (e.currentTarget.style.borderBottomColor = 'var(--border-strong)')}
@@ -78,26 +86,11 @@ const UnderlineInput = ({ label, type, value, onChange, placeholder, required })
       value={value}
       onChange={onChange}
       placeholder={placeholder}
-      className="w-full bg-transparent pb-2 pt-1 text-base font-medium text-white outline-none placeholder:text-[var(--text-4)] transition-colors"
+      className="w-full bg-transparent pb-2 pt-1 text-base font-medium text-[var(--text-1)] outline-none placeholder:text-[var(--text-4)] transition-colors"
       style={{ borderBottom: '1px solid var(--border-strong)' }}
       onFocus={e => (e.currentTarget.style.borderBottomColor = 'var(--accent)')}
       onBlur={e => (e.currentTarget.style.borderBottomColor = 'var(--border-strong)')}
     />
-  </div>
-);
-
-/* ── Feature chip ────────────────────────────────── */
-const FeatureIcon = ({ icon: IconComponent, label }) => (
-  <div className="flex items-center gap-2">
-    <div
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
-      style={{ background: 'rgba(255,51,51,0.12)', color: 'var(--accent)' }}
-    >
-      <IconComponent className="h-3.5 w-3.5" />
-    </div>
-    <span className="font-mono text-[11px]" style={{ color: 'var(--text-3)' }}>
-      {label}
-    </span>
   </div>
 );
 
@@ -111,10 +104,19 @@ const AuthPage = ({ mode }) => {
   const { login, user } = useContext(AuthContext);
   const router = useRouter();
   const isRegister = mode === 'register';
+  const parallaxRef = useRef(null);
 
   useEffect(() => {
     if (user) router.push('/dashboard');
   }, [user, router]);
+
+  const handleParallax = e => {
+    const el = parallaxRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', (((e.clientX - r.left) / r.width - 0.5) * 2).toFixed(3));
+    el.style.setProperty('--my', (((e.clientY - r.top) / r.height - 0.5) * 2).toFixed(3));
+  };
 
   const handleSubmit = async event => {
     event.preventDefault();
@@ -145,16 +147,22 @@ const AuthPage = ({ mode }) => {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden" style={{ background: 'var(--bg)', color: 'var(--text-1)' }}>
+    <main
+      className="relative min-h-screen overflow-hidden"
+      style={{ background: 'var(--bg)', color: 'var(--text-1)' }}
+    >
       <MotionAtmosphere />
-      <div className="relative z-10 grid min-h-screen lg:grid-cols-[45%_55%]">
+      <AmbientGlyphs />
+      <div className="relative z-10 grid min-h-screen lg:grid-cols-[52%_48%]">
 
-        {/* ── LEFT COLUMN — editorial panel ── */}
+        {/* ── LEFT COLUMN — animated studio panel ── */}
         <section
-          className="glass-panel relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12"
+          ref={parallaxRef}
+          onPointerMove={handleParallax}
+          className="glass-panel relative hidden overflow-hidden lg:flex lg:flex-col lg:p-12"
           style={{ borderRight: '1px solid var(--border)' }}
         >
-          {/* Background red corner glow */}
+          {/* Red corner glow */}
           <div
             className="pointer-events-none absolute right-0 top-0 h-[50vh] w-[50vh] opacity-30"
             style={{
@@ -162,154 +170,158 @@ const AuthPage = ({ mode }) => {
                 'radial-gradient(circle at top right, rgba(255,51,51,0.35) 0%, transparent 70%)',
             }}
           />
-          {/* Diagonal decorative line */}
+          {/* Diagonal texture */}
           <div
-            className="pointer-events-none absolute bottom-0 left-0 right-0 top-0 opacity-[0.03]"
+            className="pointer-events-none absolute inset-0 opacity-[0.03]"
             style={{
               backgroundImage:
-                'repeating-linear-gradient(-45deg, white 0, white 1px, transparent 0, transparent 50%)',
+                'repeating-linear-gradient(-45deg, var(--text-1) 0, var(--text-1) 1px, transparent 0, transparent 50%)',
               backgroundSize: '40px 40px',
             }}
           />
-          <motion.div
-            className="motion-orbit right-[-7rem] top-[22%] h-72 w-72 opacity-60"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
-          />
-          <motion.div
-            className="motion-orbit bottom-[14%] left-[-8rem] h-56 w-56 opacity-35"
-            animate={{ rotate: -360 }}
-            transition={{ duration: 34, repeat: Infinity, ease: 'linear' }}
-          />
 
-          {/* Top: BrandMark */}
-          <div className="relative z-10">
+          {/* Top: brand + live timecode */}
+          <div className="relative z-10 flex items-center justify-between">
             <BrandMark />
+            <div className="flex items-center gap-3">
+              <RecTimecode />
+              <ThemeToggle />
+            </div>
           </div>
 
-          {/* Center: editorial text block */}
+          {/* Middle: kinetic headline */}
           <motion.div
             initial="hidden"
             animate="visible"
-            transition={{ staggerChildren: 0.12, delayChildren: 0.12 }}
-            className="relative z-10 flex-1 flex flex-col justify-center py-12"
+            transition={{ staggerChildren: 0.12, delayChildren: 0.1 }}
+            className="relative z-10 pt-10"
           >
-            {/* Section label */}
-            <motion.p variants={revealUp} transition={{ duration: 0.6 }} className="label mb-6">The Creator's OS</motion.p>
+            <motion.p
+              variants={revealUp}
+              transition={{ duration: 0.6 }}
+              className="label mb-5 flex items-center gap-3"
+            >
+              The Creator&apos;s OS
+              <Equalizer bars={5} className="text-[var(--accent)]" style={{ height: 12 }} />
+            </motion.p>
 
-            {/* Big stacked editorial text */}
-            <div className="space-y-0 leading-none">
-              <motion.p
-                variants={revealUp}
-                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                className="font-display gradient-text-red block"
-                style={{ fontSize: 'clamp(4.5rem, 8vw, 7rem)', lineHeight: 0.95 }}
-              >
-                GROW.
-              </motion.p>
-              <motion.p
+            <h1 className="relative leading-none">
+              <motion.span
                 variants={revealUp}
                 transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                 className="font-display block"
-                style={{
-                  fontSize: 'clamp(4.5rem, 8vw, 7rem)',
-                  lineHeight: 0.95,
-                  color: 'var(--text-1)',
-                }}
+                style={{ fontSize: 'clamp(3.6rem, 6.2vw, 5.6rem)', lineHeight: 0.95, color: 'var(--text-1)' }}
               >
-                CREATE.
-              </motion.p>
-              <motion.p
+                YOUR NEXT
+              </motion.span>
+              <motion.span
                 variants={revealUp}
                 transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                className="font-display block"
-                style={{
-                  fontSize: 'clamp(4.5rem, 8vw, 7rem)',
-                  lineHeight: 0.95,
-                  color: 'var(--text-3)',
-                }}
+                className="block"
               >
-                DOMINATE.
-              </motion.p>
-            </div>
+                <RotatingWord
+                  words={HERO_WORDS}
+                  className="font-display gradient-text-red"
+                  style={{ fontSize: 'clamp(3.6rem, 6.2vw, 5.6rem)', lineHeight: 0.95 }}
+                />
+              </motion.span>
+              <motion.span
+                variants={revealUp}
+                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                className="font-display text-outline block"
+                style={{ fontSize: 'clamp(3.6rem, 6.2vw, 5.6rem)', lineHeight: 0.95 }}
+              >
+                STARTS HERE.
+              </motion.span>
+              <Starburst className="spin-slow absolute -top-4 right-[18%] h-9 w-9" />
+            </h1>
 
-            {/* Feature dot list */}
-            <motion.div variants={revealUp} transition={{ duration: 0.65 }} className="mt-8 flex flex-wrap gap-x-3 gap-y-1">
-              {[
-                'Script Writer',
-                'Idea Engine',
-                'Hook Generator',
-                'SFX Finder',
-                'Stock Footage',
-                'Channel Audit',
-              ].map((feat, i) => (
-                <React.Fragment key={feat}>
-                  <span
-                    className="font-mono text-[11px]"
-                    style={{ color: 'var(--text-3)' }}
-                  >
-                    {feat}
-                  </span>
-                  {i < 5 && (
-                    <span style={{ color: 'var(--text-4)', fontSize: '11px' }}>·</span>
-                  )}
-                </React.Fragment>
-              ))}
-            </motion.div>
+            <motion.p
+              variants={revealUp}
+              transition={{ duration: 0.65 }}
+              className="serif-accent mt-5 text-2xl"
+              style={{ color: 'var(--text-2)' }}
+            >
+              for creators who <span style={{ color: 'var(--accent)' }}>actually</span> ship.
+            </motion.p>
           </motion.div>
 
-          {/* Bottom: social proof + feature icons */}
+          {/* Floating product illustration */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1, delay: 0.5 }}
+            className="relative z-0 min-h-[300px] flex-1"
+          >
+            <FloatingStudio className="h-full w-full" />
+          </motion.div>
+
+          {/* Bottom: feature marquee */}
           <div className="relative z-10">
-            {/* Divider */}
-            <div
-              className="mb-6 h-px w-full"
-              style={{ background: 'var(--border)' }}
-            />
-            <p
-              className="mb-4 font-mono text-[11px]"
-              style={{ color: 'var(--text-3)' }}
-            >
-              Trusted by creators who ship.
-            </p>
-            <div className="grid grid-cols-3 gap-3">
-              <FeatureIcon icon={Search} label="Channel audit" />
-              <FeatureIcon icon={Sparkles} label="Ideas engine" />
-              <FeatureIcon icon={PenLine} label="Script writer" />
+            <div className="mb-4 h-px w-full" style={{ background: 'var(--border)' }} />
+            <div className="overflow-hidden">
+              <div className="marquee-track">
+                {[...FEATURES, ...FEATURES].map((feature, i) => (
+                  <span
+                    key={i}
+                    className="font-display flex items-center px-5"
+                    style={{
+                      fontSize: '1rem',
+                      letterSpacing: '0.1em',
+                      color: i % 2 ? 'var(--text-4)' : 'var(--text-3)',
+                    }}
+                  >
+                    {feature}
+                    <span className="ml-10" style={{ color: 'var(--accent)', fontSize: '0.6rem' }}>
+                      ✦
+                    </span>
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
         {/* ── RIGHT COLUMN — form ── */}
-        <section
-          className="flex min-h-screen items-center justify-center px-6 py-12"
-          style={{ background: 'transparent' }}
-        >
+        <section className="flex min-h-screen items-center justify-center px-6 py-12">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="glass-panel-strong interactive-card w-full max-w-sm overflow-hidden rounded-2xl p-6 sm:p-7"
+            className="glass-panel-strong glow-ring relative w-full max-w-sm rounded-2xl p-6 sm:p-7"
           >
-            {/* Mobile: BrandMark */}
-            <div className="mb-10 lg:hidden">
-              <BrandMark />
+            {/* Mobile: brand + mini headline */}
+            <div className="mb-10 space-y-6 lg:hidden">
+              <div className="flex items-center justify-between">
+                <BrandMark />
+                <RecTimecode />
+              </div>
+              <div className="leading-none">
+                <span
+                  className="font-display block"
+                  style={{ fontSize: '2.6rem', lineHeight: 0.95, color: 'var(--text-1)' }}
+                >
+                  YOUR NEXT
+                </span>
+                <RotatingWord
+                  words={HERO_WORDS}
+                  className="font-display gradient-text-red"
+                  style={{ fontSize: '2.6rem', lineHeight: 0.95 }}
+                />
+              </div>
             </div>
 
             {/* Heading */}
-            <div className="mb-10">
-              <p className="label mb-3">
-                {isRegister ? 'Create account' : 'Sign in'}
-              </p>
+            <div className="relative mb-10">
+              <Starburst className="spin-slow absolute -top-1 right-0 h-7 w-7" color="var(--accent)" />
+              <p className="label mb-3">{isRegister ? 'Create account' : 'Sign in'}</p>
               <h1
                 className="font-mono font-bold leading-tight"
                 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.25rem)', color: 'var(--text-1)' }}
               >
                 {isRegister ? 'Join free.' : 'Welcome back.'}
               </h1>
-              <p
-                className="mt-2 text-sm leading-6"
-                style={{ color: 'var(--text-3)' }}
-              >
+              <p className="mt-2 text-sm leading-6" style={{ color: 'var(--text-3)' }}>
                 {isRegister
                   ? 'Create an account to save audits, scripts, and channel history.'
                   : 'Log in to continue your creator growth dashboard.'}
@@ -352,10 +364,7 @@ const AuthPage = ({ mode }) => {
                 onChange={e => setEmail(e.target.value)}
                 placeholder="you@example.com"
               />
-              <PasswordField
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-              />
+              <PasswordField value={password} onChange={e => setPassword(e.target.value)} />
 
               <motion.button
                 type="submit"
@@ -391,10 +400,7 @@ const AuthPage = ({ mode }) => {
             </form>
 
             {/* Switch link */}
-            <p
-              className="mt-8 text-center text-sm"
-              style={{ color: 'var(--text-3)' }}
-            >
+            <p className="mt-8 text-center text-sm" style={{ color: 'var(--text-3)' }}>
               {isRegister ? 'Already have an account? ' : 'New here? '}
               <button
                 onClick={() => router.push(isRegister ? '/' : '/register')}

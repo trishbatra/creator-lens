@@ -26,6 +26,11 @@ import {
 import { AuthContext } from '@/components/providers/AuthProvider';
 import BrandMark from '@/components/ui/BrandMark';
 import MotionAtmosphere from '@/components/ui/MotionAtmosphere';
+import AmbientGlyphs from '@/components/ui/AmbientGlyphs';
+import Equalizer from '@/components/ui/Equalizer';
+import { CommentCard } from '@/components/ui/FloatingStudio';
+import ThemeToggle from '@/components/ui/ThemeToggle';
+import { ScribbleUnderline, Starburst } from '@/components/ui/Doodles';
 import ScriptModal from '@/components/ScriptModal';
 
 const cn = (...classes) => classes.filter(Boolean).join(' ');
@@ -34,6 +39,133 @@ const setupReveal = {
   hidden: { opacity: 0, y: 22, filter: 'blur(8px)' },
   visible: { opacity: 1, y: 0, filter: 'blur(0px)' },
 };
+
+/* These are module-level on purpose: defining them inside IdeasPage
+   recreates the component type on every state change, which remounts
+   the whole form and replays entrance animations on every click. */
+const SoftChip = ({ active, children, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={cn(
+      'group inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 font-mono text-xs font-bold transition-all duration-200',
+      active ? 'text-white' : 'text-[var(--text-3)] hover:text-[var(--text-1)]',
+    )}
+    style={{
+      border: active ? '1px solid rgba(255,51,51,0.48)' : '1px solid var(--border)',
+      background: active
+        ? 'linear-gradient(135deg, rgba(255,51,51,0.18), rgba(255,51,51,0.06))'
+        : 'var(--fill-1)',
+      boxShadow: active ? '0 0 22px rgba(255,51,51,0.16), inset 0 1px 0 var(--fill-3)' : 'none',
+    }}
+  >
+    {active && <Check className="h-3.5 w-3.5 text-[var(--accent)]" />}
+    {children}
+  </button>
+);
+
+const FormSection = ({ children, className = '' }) => (
+  <div className={className}>{children}</div>
+);
+
+const SectionHead = ({ icon: Icon, title, sub, right }) => (
+  <div className="mb-3 flex items-end justify-between gap-3">
+    <div>
+      <p className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--text-2)' }}>
+        <Icon className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+        {title}
+      </p>
+      <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
+        {sub}
+      </p>
+    </div>
+    {right}
+  </div>
+);
+
+const RadioRow = ({ active, title, note, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-200"
+    style={{ background: active ? 'rgba(255,51,51,0.07)' : 'transparent' }}
+    onMouseEnter={e => {
+      if (!active) e.currentTarget.style.background = 'var(--fill-1)';
+    }}
+    onMouseLeave={e => {
+      e.currentTarget.style.background = active ? 'rgba(255,51,51,0.07)' : 'transparent';
+    }}
+  >
+    <span
+      className="grid h-4 w-4 shrink-0 place-items-center rounded-full transition-all duration-200"
+      style={{ border: active ? '1.5px solid var(--accent)' : '1.5px solid var(--text-4)' }}
+    >
+      {active && <span className="h-2 w-2 rounded-full" style={{ background: 'var(--accent)' }} />}
+    </span>
+    <span className="min-w-0">
+      <span
+        className="block font-mono text-sm font-bold transition-colors duration-200"
+        style={{ color: active ? 'var(--text-1)' : 'var(--text-2)' }}
+      >
+        {title}
+      </span>
+      {note && (
+        <span className="mt-0.5 block text-xs" style={{ color: 'var(--text-3)' }}>
+          {note}
+        </span>
+      )}
+    </span>
+  </button>
+);
+
+const ChoiceCard = ({ active, icon: Icon, title, note, meta, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="interactive-card group relative min-h-[104px] overflow-hidden rounded-2xl p-4 text-left transition-all duration-200"
+    style={{
+      border: active ? '1px solid rgba(255,51,51,0.5)' : '1px solid var(--border)',
+      background: active
+        ? 'linear-gradient(145deg, rgba(255,51,51,0.16), var(--fill-2))'
+        : 'var(--fill-1)',
+      boxShadow: active ? '0 16px 44px rgba(255,51,51,0.12)' : 'none',
+    }}
+  >
+    <div className="flex h-full flex-col justify-between gap-4">
+      <div className="flex items-start justify-between gap-3">
+        {(Icon || meta) && (
+          <div
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-all duration-200"
+            style={{
+              background: active ? 'rgba(255,51,51,0.16)' : 'var(--surface-3)',
+              color: active ? 'var(--accent)' : 'var(--text-3)',
+            }}
+          >
+            {Icon ? <Icon className="h-4 w-4" /> : <span className="text-lg">{meta}</span>}
+          </div>
+        )}
+        <span
+          className="ml-auto grid h-6 w-6 shrink-0 place-items-center rounded-full transition-all duration-200"
+          style={{
+            border: active ? '1px solid rgba(255,51,51,0.55)' : '1px solid var(--border)',
+            background: active ? 'var(--accent)' : 'var(--fill-1)',
+            color: active ? '#fff' : 'transparent',
+          }}
+        >
+          <Check className="h-3.5 w-3.5" />
+        </span>
+      </div>
+      <div>
+        <p className="font-mono text-sm font-bold" style={{ color: 'var(--text-1)' }}>
+          {title}
+        </p>
+        <p className="mt-1 text-xs leading-5" style={{ color: 'var(--text-3)' }}>
+          {note}
+        </p>
+      </div>
+    </div>
+  </button>
+);
 
 const IdeasPage = () => {
   const { token } = useContext(AuthContext);
@@ -252,91 +384,10 @@ const IdeasPage = () => {
   const resolvedCountry =
     setup.country === 'Other' && customCountry.trim() ? customCountry.trim() : setup.country;
 
-  const SoftChip = ({ active, children, onClick }) => (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'group inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 font-mono text-xs font-bold transition-all duration-200',
-        active ? 'text-white' : 'text-[var(--text-3)] hover:text-[var(--text-1)]',
-      )}
-      style={{
-        border: active ? '1px solid rgba(255,51,51,0.48)' : '1px solid var(--border)',
-        background: active
-          ? 'linear-gradient(135deg, rgba(255,51,51,0.18), rgba(255,51,51,0.06))'
-          : 'rgba(255,255,255,0.035)',
-        boxShadow: active ? '0 0 22px rgba(255,51,51,0.16), inset 0 1px 0 rgba(255,255,255,0.06)' : 'none',
-      }}
-    >
-      {active && <Check className="h-3.5 w-3.5 text-[var(--accent)]" />}
-      {children}
-    </button>
-  );
-
-  const FormSection = ({ children, className = '' }) => (
-    <motion.div
-      initial={{ opacity: 0, y: 26, filter: 'blur(8px)' }}
-      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      viewport={{ once: true, amount: 0.2, margin: '-80px' }}
-      transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-
-  const ChoiceCard = ({ active, icon: Icon, title, note, meta, onClick }) => (
-    <button
-      type="button"
-      onClick={onClick}
-      className="interactive-card group relative min-h-[104px] overflow-hidden rounded-2xl p-4 text-left transition-all duration-200"
-      style={{
-        border: active ? '1px solid rgba(255,51,51,0.5)' : '1px solid var(--border)',
-        background: active
-          ? 'linear-gradient(145deg, rgba(255,51,51,0.16), rgba(255,255,255,0.04))'
-          : 'rgba(255,255,255,0.035)',
-        boxShadow: active ? '0 16px 44px rgba(255,51,51,0.12)' : 'none',
-      }}
-    >
-      <div className="flex h-full flex-col justify-between gap-4">
-        <div className="flex items-start justify-between gap-3">
-          {(Icon || meta) && (
-            <div
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-all duration-200"
-              style={{
-                background: active ? 'rgba(255,51,51,0.16)' : 'var(--surface-3)',
-                color: active ? 'var(--accent)' : 'var(--text-3)',
-              }}
-            >
-              {Icon ? <Icon className="h-4 w-4" /> : <span className="text-lg">{meta}</span>}
-            </div>
-          )}
-          <span
-            className="ml-auto grid h-6 w-6 shrink-0 place-items-center rounded-full transition-all duration-200"
-            style={{
-              border: active ? '1px solid rgba(255,51,51,0.55)' : '1px solid var(--border)',
-              background: active ? 'var(--accent)' : 'rgba(255,255,255,0.03)',
-              color: active ? '#fff' : 'transparent',
-            }}
-          >
-            <Check className="h-3.5 w-3.5" />
-          </span>
-        </div>
-        <div>
-          <p className="font-mono text-sm font-bold" style={{ color: 'var(--text-1)' }}>
-            {title}
-          </p>
-          <p className="mt-1 text-xs leading-5" style={{ color: 'var(--text-3)' }}>
-            {note}
-          </p>
-        </div>
-      </div>
-    </button>
-  );
-
   return (
     <div className="relative min-h-screen overflow-hidden" style={{ background: 'var(--bg)', color: 'var(--text-1)' }}>
       <MotionAtmosphere intensity="dense" />
+      <AmbientGlyphs />
       {/* Toast */}
       <AnimatePresence>
         {toast && (
@@ -382,23 +433,26 @@ const IdeasPage = () => {
       <header
         className="sticky top-0 z-40 backdrop-blur-xl"
         style={{
-          background: 'rgba(8,8,8,0.78)',
+          background: 'var(--nav-bg)',
           borderBottom: '1px solid var(--border)',
           boxShadow: '0 18px 45px rgba(0,0,0,0.28)',
         }}
       >
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5 sm:px-8">
           <BrandMark compact />
-          <button
-            onClick={() => router.push('/dashboard')}
-            className="flex items-center gap-1.5 font-mono text-xs font-semibold transition-colors"
-            style={{ color: 'var(--text-3)' }}
-            onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-1)')}
-            onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-3)')}
-          >
-            <ChevronDown className="h-3.5 w-3.5 rotate-90" />
-            Dashboard
-          </button>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <button
+              onClick={() => router.push('/dashboard')}
+              className="flex items-center gap-1.5 font-mono text-xs font-semibold transition-colors"
+              style={{ color: 'var(--text-3)' }}
+              onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-1)')}
+              onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-3)')}
+            >
+              <ChevronDown className="h-3.5 w-3.5 rotate-90" />
+              Dashboard
+            </button>
+          </div>
         </div>
       </header>
 
@@ -412,8 +466,19 @@ const IdeasPage = () => {
             className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_330px] 2xl:grid-cols-[minmax(0,1fr)_350px]"
           >
             <div className="min-w-0">
-              <motion.div variants={setupReveal} className="mb-8">
-                <p className="label mb-4">.01 SETUP</p>
+              <motion.div variants={setupReveal} className="relative mb-8">
+                <div className="pointer-events-none absolute right-0 top-2 hidden rotate-3 lg:block">
+                  <motion.div
+                    animate={{ y: [0, -10, 0] }}
+                    transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+                  >
+                    <CommentCard />
+                  </motion.div>
+                </div>
+                <p className="label mb-4 flex items-center gap-3">
+                  .01 SETUP
+                  <Equalizer bars={5} className="text-[var(--accent)]" style={{ height: 11 }} />
+                </p>
                 <h1
                   className="font-display gradient-text-red leading-none"
                   style={{ fontSize: 'clamp(3.5rem, 8vw, 6rem)' }}
@@ -421,10 +486,12 @@ const IdeasPage = () => {
                   FIND YOUR
                 </h1>
                 <h1
-                  className="font-display leading-none"
+                  className="font-display relative inline-block leading-none"
                   style={{ fontSize: 'clamp(3.5rem, 8vw, 6rem)', color: 'var(--text-1)' }}
                 >
-                  BEST IDEAS.
+                  BEST <span className="text-outline">IDEAS.</span>
+                  <Starburst className="spin-slow absolute -right-11 -top-3 h-9 w-9" />
+                  <ScribbleUnderline className="absolute -bottom-3 left-0 h-3 w-3/5" />
                 </h1>
                 <p className="mt-4 max-w-xl text-sm leading-6" style={{ color: 'var(--text-3)' }}>
                   Build a simple creator brief. Every choice below sharpens the ideas so they feel made for your channel, not copied from a trend list.
@@ -455,28 +522,21 @@ const IdeasPage = () => {
 
                 <div className="space-y-8">
                   <FormSection>
-                    <div className="mb-4 flex items-center gap-3">
-                      <div className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: 'rgba(255,51,51,0.12)', color: 'var(--accent)' }}>
-                        <Globe2 className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <p className="font-mono text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--text-2)' }}>
-                          Your market
-                        </p>
-                        <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-                          Local context changes hooks, references, and pacing.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      {countryOptions.map(({ label, flag, note }) => (
-                        <ChoiceCard
+                    <SectionHead
+                      icon={Globe2}
+                      title="Your market"
+                      sub="Local context changes hooks, references, and pacing."
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      {countryOptions.map(({ label, flag }) => (
+                        <SoftChip
                           key={label}
                           active={setup.country === label}
-                          title={`${flag} ${label}`}
-                          note={note}
                           onClick={() => setSetup(s => ({ ...s, country: label }))}
-                        />
+                        >
+                          <span className="text-sm leading-none">{flag}</span>
+                          {label}
+                        </SoftChip>
                       ))}
                     </div>
                     <AnimatePresence>
@@ -491,7 +551,7 @@ const IdeasPage = () => {
                           onChange={e => setCustomCountry(e.target.value)}
                           className="mt-3 w-full rounded-2xl px-4 py-3 outline-none"
                           style={{
-                            background: 'rgba(255,255,255,0.035)',
+                            background: 'var(--fill-1)',
                             border: '1px solid var(--border)',
                             color: 'var(--text-1)',
                             fontFamily: 'Space Grotesk, sans-serif',
@@ -506,101 +566,63 @@ const IdeasPage = () => {
                   </FormSection>
 
                   <FormSection>
-                    <div className="mb-4 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: 'rgba(255,51,51,0.12)', color: 'var(--accent)' }}>
-                          <Users className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <p className="font-mono text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--text-2)' }}>
-                            Who should watch?
-                          </p>
-                          <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-                            Choose one or more audiences.
-                          </p>
-                        </div>
-                      </div>
-                      {setup.audience.length === 0 && (
-                        <span className="font-mono text-[10px] font-bold" style={{ color: 'var(--accent)' }}>
-                          Pick at least one
-                        </span>
-                      )}
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                      {audienceOptions.map(({ label, note, icon }) => (
-                        <ChoiceCard
+                    <SectionHead
+                      icon={Users}
+                      title="Who should watch?"
+                      sub="Choose one or more audiences."
+                      right={
+                        setup.audience.length === 0 && (
+                          <span className="font-mono text-[10px] font-bold" style={{ color: 'var(--accent)' }}>
+                            Pick at least one
+                          </span>
+                        )
+                      }
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      {audienceOptions.map(({ label, icon: Icon }) => (
+                        <SoftChip
                           key={label}
                           active={setup.audience.includes(label)}
-                          icon={icon}
-                          title={label}
-                          note={note}
                           onClick={() => toggleAudience(label)}
-                        />
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                          {label}
+                        </SoftChip>
                       ))}
                     </div>
                   </FormSection>
 
-                  <FormSection className="grid gap-5 xl:grid-cols-2">
+                  <FormSection className="grid gap-6 xl:grid-cols-2">
                     <div>
-                      <div className="mb-4 flex items-center gap-3">
-                        <div className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: 'rgba(255,51,51,0.12)', color: 'var(--accent)' }}>
-                          <Languages className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <p className="font-mono text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--text-2)' }}>
-                            Voice
-                          </p>
-                          <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-                            The language the script should feel native in.
-                          </p>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
+                      <SectionHead
+                        icon={Languages}
+                        title="Voice"
+                        sub="The language the script should feel native in."
+                      />
+                      <div className="space-y-1">
                         {languageOptions.map(({ label, note }) => (
-                          <button
+                          <RadioRow
                             key={label}
-                            type="button"
+                            active={setup.language === label}
+                            title={label}
+                            note={note}
                             onClick={() => setSetup(s => ({ ...s, language: label }))}
-                            className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left transition-all duration-200"
-                            style={{
-                              border: setup.language === label ? '1px solid rgba(255,51,51,0.5)' : '1px solid var(--border)',
-                              background: setup.language === label ? 'rgba(255,51,51,0.12)' : 'rgba(255,255,255,0.035)',
-                            }}
-                          >
-                            <span>
-                              <span className="block font-mono text-sm font-bold" style={{ color: 'var(--text-1)' }}>
-                                {label}
-                              </span>
-                              <span className="mt-1 block text-xs" style={{ color: 'var(--text-3)' }}>
-                                {note}
-                              </span>
-                            </span>
-                            {setup.language === label && <Check className="h-4 w-4 text-[var(--accent)]" />}
-                          </button>
+                          />
                         ))}
                       </div>
                     </div>
 
                     <div>
-                      <div className="mb-4 flex items-center gap-3">
-                        <div className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: 'rgba(255,51,51,0.12)', color: 'var(--accent)' }}>
-                          <LayoutTemplate className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <p className="font-mono text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--text-2)' }}>
-                            Format focus
-                          </p>
-                          <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-                            This sets the default idea style.
-                          </p>
-                        </div>
-                      </div>
-                      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-                        {formatOptions.map(({ val, label, sub, icon }) => (
-                          <ChoiceCard
+                      <SectionHead
+                        icon={LayoutTemplate}
+                        title="Format focus"
+                        sub="This sets the default idea style."
+                      />
+                      <div className="space-y-1">
+                        {formatOptions.map(({ val, label, sub }) => (
+                          <RadioRow
                             key={val}
                             active={setup.preferredLength === val}
-                            icon={icon}
                             title={label}
                             note={sub}
                             onClick={() => setSetup(s => ({ ...s, preferredLength: val }))}
@@ -611,55 +633,52 @@ const IdeasPage = () => {
                   </FormSection>
 
                   <FormSection>
-                    <div className="mb-4 flex items-center gap-3">
-                      <div className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: 'rgba(255,51,51,0.12)', color: 'var(--accent)' }}>
-                        <Hash className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <p className="font-mono text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--text-2)' }}>
-                          Output size
-                        </p>
-                        <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-                          Ask for enough options without making the ideas generic.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <SectionHead
+                      icon={Hash}
+                      title="Output size"
+                      sub="Ask for enough options without making the ideas generic."
+                    />
+                    <div style={{ borderTop: '1px solid var(--border)' }}>
                       {[
-                        { key: 'shortsCount', label: 'Shorts', min: 1, icon: Zap },
-                        { key: 'longCount', label: 'Long-form', min: 0, icon: Film },
-                      ].map(({ key, label, min, icon: Icon }) => (
+                        { key: 'shortsCount', label: 'Shorts', sub: '15–60s each', min: 1, icon: Zap },
+                        { key: 'longCount', label: 'Long-form', sub: '8–15 min each', min: 0, icon: Film },
+                      ].map(({ key, label, sub, min, icon: Icon }) => (
                         <div
                           key={key}
-                          className="interactive-card overflow-hidden rounded-2xl p-4"
-                          style={{ background: 'rgba(255,255,255,0.035)', border: '1px solid var(--border)' }}
+                          className="flex items-center justify-between py-3"
+                          style={{ borderBottom: '1px solid var(--border)' }}
                         >
-                          <div className="mb-4 flex items-center gap-2">
+                          <div className="flex items-center gap-2.5">
                             <Icon className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                            <span className="font-mono text-sm font-bold" style={{ color: 'var(--text-1)' }}>
-                              {label}
-                            </span>
+                            <div>
+                              <span className="block font-mono text-sm font-bold" style={{ color: 'var(--text-1)' }}>
+                                {label}
+                              </span>
+                              <span className="block text-[11px]" style={{ color: 'var(--text-3)' }}>
+                                {sub}
+                              </span>
+                            </div>
                           </div>
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
                             <button
                               type="button"
                               onClick={() => setSetup(s => ({ ...s, [key]: Math.max(min, s[key] - 1) }))}
                               disabled={setup[key] <= min}
-                              className="grid h-10 w-10 place-items-center rounded-xl transition-all duration-150 disabled:opacity-30"
-                              style={{ background: 'var(--surface-3)', color: 'var(--text-2)' }}
+                              className="grid h-8 w-8 place-items-center rounded-lg transition-all duration-150 disabled:opacity-30"
+                              style={{ background: 'var(--fill-2)', color: 'var(--text-2)' }}
                             >
-                              <Minus className="h-4 w-4" />
+                              <Minus className="h-3.5 w-3.5" />
                             </button>
-                            <span className="font-display text-5xl leading-none" style={{ color: 'var(--text-1)' }}>
+                            <span className="w-10 text-center font-display text-3xl leading-none tabular-nums" style={{ color: 'var(--text-1)' }}>
                               {setup[key]}
                             </span>
                             <button
                               type="button"
                               onClick={() => setSetup(s => ({ ...s, [key]: s[key] + 1 }))}
-                              className="grid h-10 w-10 place-items-center rounded-xl transition-all duration-150"
-                              style={{ background: 'var(--surface-3)', color: 'var(--text-2)' }}
+                              className="grid h-8 w-8 place-items-center rounded-lg transition-all duration-150"
+                              style={{ background: 'var(--fill-2)', color: 'var(--text-2)' }}
                             >
-                              <Plus className="h-4 w-4" />
+                              <Plus className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         </div>
@@ -673,26 +692,18 @@ const IdeasPage = () => {
                   </FormSection>
 
                   <FormSection>
-                    <div className="mb-4 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: 'rgba(255,51,51,0.12)', color: 'var(--accent)' }}>
-                          <Sparkles className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <p className="font-mono text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--text-2)' }}>
-                            Content vibe
-                          </p>
-                          <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-                            Add the creative texture you want.
-                          </p>
-                        </div>
-                      </div>
-                      {setup.vibes.length === 0 && (
-                        <span className="font-mono text-[10px] font-bold" style={{ color: 'var(--accent)' }}>
-                          Pick at least one
-                        </span>
-                      )}
-                    </div>
+                    <SectionHead
+                      icon={Sparkles}
+                      title="Content vibe"
+                      sub="Add the creative texture you want."
+                      right={
+                        setup.vibes.length === 0 && (
+                          <span className="font-mono text-[10px] font-bold" style={{ color: 'var(--accent)' }}>
+                            Pick at least one
+                          </span>
+                        )
+                      }
+                    />
                     <div className="flex flex-wrap gap-2">
                       {vibeOptions.map(({ key, label }) => (
                         <SoftChip
@@ -725,7 +736,7 @@ const IdeasPage = () => {
                   </div>
                 </div>
 
-                <div className="space-y-3">
+                <div style={{ borderTop: '1px solid var(--border)' }}>
                   {[
                     ['Market', `${countryFlags[setup.country]} ${resolvedCountry}`],
                     ['Audience', setup.audience.length ? setup.audience.join(', ') : 'Choose audience'],
@@ -733,11 +744,15 @@ const IdeasPage = () => {
                     ['Focus', setup.preferredLength === 'shorts' ? 'Shorts-first' : 'Long-form-first'],
                     ['Vibe', setup.vibes.length ? setup.vibes.map(v => vibeOptions.find(o => o.key === v)?.label || v).join(', ') : 'Choose vibe'],
                   ].map(([label, value]) => (
-                    <div key={label} className="rounded-2xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }}>
-                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--text-3)' }}>
+                    <div
+                      key={label}
+                      className="flex items-baseline justify-between gap-3 py-2.5"
+                      style={{ borderBottom: '1px solid var(--border)' }}
+                    >
+                      <p className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--text-3)' }}>
                         {label}
                       </p>
-                      <p className="mt-1 text-sm font-semibold leading-5" style={{ color: 'var(--text-1)' }}>
+                      <p className="text-right text-sm font-semibold leading-5" style={{ color: 'var(--text-1)' }}>
                         {value}
                       </p>
                     </div>
@@ -805,12 +820,16 @@ const IdeasPage = () => {
           {/* Section header */}
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="label mb-3">.02 IDEAS</p>
+              <p className="label mb-3 flex items-center gap-3">
+                .02 IDEAS
+                <Equalizer bars={4} className="text-[var(--accent)]" style={{ height: 10 }} />
+              </p>
               <h1
-                className="font-display leading-none"
+                className="font-display relative inline-block leading-none"
                 style={{ fontSize: 'clamp(2.5rem, 6vw, 4rem)', color: 'var(--text-1)' }}
               >
-                YOUR IDEAS.
+                YOUR <span className="gradient-text-red">IDEAS.</span>
+                <Starburst className="spin-slow absolute -right-9 -top-2 h-7 w-7" />
               </h1>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {[
@@ -885,7 +904,7 @@ const IdeasPage = () => {
               position: 'sticky',
               top: '64px',
               zIndex: 30,
-              background: 'rgba(8,8,8,0.92)',
+              background: 'var(--nav-bg)',
               marginLeft: '-1.25rem',
               marginRight: '-1.25rem',
               paddingLeft: '1.25rem',

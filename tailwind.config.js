@@ -12,6 +12,7 @@ module.exports = {
         sans: ['Outfit', 'sans-serif'],
         mono: ['Space Grotesk', 'sans-serif'],
         display: ['Bebas Neue', 'sans-serif'],
+        serif: ['Instrument Serif', 'serif'],
       },
     },
   },

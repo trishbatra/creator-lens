@@ -44,26 +44,26 @@ const BeatCard = ({ item, index }) => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.06 }}
-      className="beat-card-v2 overflow-hidden rounded-[22px] border border-white/10"
+      className="beat-card-v2 overflow-hidden rounded-[22px] border border-[var(--border)]"
     >
       {/* Header – always visible, click to expand */}
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex w-full items-center gap-4 p-5 text-left transition hover:bg-white/5/5"
+        className="flex w-full items-center gap-4 p-5 text-left transition hover:bg-[var(--fill-1)]"
       >
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-sm font-black text-violet-300">
           {String(index + 1).padStart(2, '0')}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-white/5/10 px-2.5 py-0.5 text-xs font-black text-zinc-400">
+            <span className="rounded-full bg-[var(--fill-2)] px-2.5 py-0.5 text-xs font-black text-[var(--text-3)]">
               {item.timestampHint}
             </span>
           </div>
-          <p className="mt-1 truncate text-base font-black text-white">{item.scriptBeat}</p>
+          <p className="mt-1 truncate text-base font-black text-[var(--text-1)]">{item.scriptBeat}</p>
         </div>
         <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }}>
-          <ChevronDown className="h-5 w-5 text-zinc-500" />
+          <ChevronDown className="h-5 w-5 text-[var(--text-3)]" />
         </motion.div>
       </button>
 
@@ -85,19 +85,19 @@ const BeatCard = ({ item, index }) => {
                   { label: 'Meme / GIF', icon: Laugh, content: item.memeSuggestion, accent: 'border-l-2 border-amber-300/70' },
                   { label: 'Caption', icon: Clipboard, content: item.captionText, accent: 'border-l-2 border-yellow-300/70' },
                 ].map(({ label, icon, content, accent }) => (
-                  <div key={label} className={cn('rounded-xl bg-white/5/5 p-4 pl-4', accent)}>
-                    <p className="mb-1.5 flex items-center gap-2 text-xs font-black text-zinc-500">
+                  <div key={label} className={cn('rounded-xl bg-[var(--fill-1)] p-4 pl-4', accent)}>
+                    <p className="mb-1.5 flex items-center gap-2 text-xs font-black text-[var(--text-3)]">
                       {React.createElement(icon, { className: 'h-3.5 w-3.5' })}
                       {label}
                     </p>
-                    <p className="text-sm font-bold leading-6 text-zinc-300">{content}</p>
+                    <p className="text-sm font-bold leading-6 text-[var(--text-2)]">{content}</p>
                   </div>
                 ))}
               </div>
 
               <div className="flex items-start gap-3 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4">
                 <Zap className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                <p className="text-sm font-bold leading-6 text-amber-100">{item.editInstruction}</p>
+                <p className="text-sm font-bold leading-6 text-[var(--text-2)]">{item.editInstruction}</p>
               </div>
 
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -123,7 +123,7 @@ const BeatCard = ({ item, index }) => {
                                   'h-4 w-4 shrink-0 rounded-full border-2 transition',
                                   checkedAssets[key]
                                     ? 'border-yellow-400 bg-yellow-400'
-                                    : 'border-white/20',
+                                    : 'border-[var(--border-strong)]',
                                 )}
                               >
                                 {checkedAssets[key] && <Check className="h-2.5 w-2.5 text-white" />}
@@ -133,13 +133,13 @@ const BeatCard = ({ item, index }) => {
                                 target="_blank"
                                 rel="noreferrer"
                                 className={cn(
-                                  'flex-1 truncate text-xs font-bold transition hover:text-white',
-                                  checkedAssets[key] ? 'text-zinc-500 line-through' : meta.color,
+                                  'flex-1 truncate text-xs font-bold transition hover:text-[var(--text-1)]',
+                                  checkedAssets[key] ? 'text-[var(--text-3)] line-through' : meta.color,
                                 )}
                               >
                                 {query}
                               </a>
-                              <ExternalLink className="h-3 w-3 shrink-0 text-zinc-500" />
+                              <ExternalLink className="h-3 w-3 shrink-0 text-[var(--text-3)]" />
                             </div>
                           );
                         })}
