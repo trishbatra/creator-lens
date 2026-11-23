@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Bookmark,
+  BookmarkCheck,
   Check,
   ChevronDown,
   Clipboard,
@@ -198,12 +200,39 @@ const ScriptModal = ({
   copyToClipboard,
   copied,
   onGoToEdit,
+  token,
 }) => {
   const [showDownload, setShowDownload] = useState(false);
   const [copiedSpoken, setCopiedSpoken] = useState(false);
   const [subView, setSubView] = useState(null); // 'editing' | 'style' | null
   const [styleNote, setStyleNote] = useState('');
+  const [saveState, setSaveState] = useState('idle'); // 'idle' | 'saving' | 'saved'
   const downloadRef = useRef(null);
+
+  // A regenerated script is a new document — let it be saved again
+  useEffect(() => {
+    setSaveState('idle');
+  }, [generatedScript]);
+
+  const saveScript = async () => {
+    if (!generatedScript || !token || saveState !== 'idle') return;
+    setSaveState('saving');
+    try {
+      const res = await fetch('/api/saved', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          kind: 'script',
+          title: activeIdea?.title || 'Untitled script',
+          content: generatedScript,
+          language: scriptPrefs?.language || '',
+        }),
+      });
+      setSaveState(res.ok ? 'saved' : 'idle');
+    } catch {
+      setSaveState('idle');
+    }
+  };
 
   useEffect(() => {
     const handler = e => {
@@ -560,6 +589,28 @@ const ScriptModal = ({
                       >
                         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                         {copied ? 'Copied' : 'Copy full'}
+                      </button>
+
+                      <button
+                        onClick={saveScript}
+                        disabled={saveState === 'saving'}
+                        className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-mono font-bold transition-all duration-200 disabled:opacity-60"
+                        style={{
+                          background: saveState === 'saved' ? 'rgba(101,163,13,0.12)' : 'var(--surface-2)',
+                          border: saveState === 'saved' ? '1px solid rgba(101,163,13,0.45)' : '1px solid var(--border)',
+                          color: saveState === 'saved' ? 'var(--accent-2)' : 'var(--text-2)',
+                        }}
+                        onMouseEnter={e => { if (saveState === 'idle') { e.currentTarget.style.borderColor = 'var(--border-strong)'; e.currentTarget.style.color = 'var(--text-1)'; }}}
+                        onMouseLeave={e => { if (saveState === 'idle') { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-2)'; }}}
+                      >
+                        {saveState === 'saving' ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : saveState === 'saved' ? (
+                          <BookmarkCheck className="h-3.5 w-3.5" />
+                        ) : (
+                          <Bookmark className="h-3.5 w-3.5" />
+                        )}
+                        {saveState === 'saved' ? 'Saved' : 'Save'}
                       </button>
 
                       <button

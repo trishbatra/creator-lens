@@ -32,12 +32,14 @@ export async function POST(request) {
     const videoCount = Number(stats.videoCount) || 0;
 
     const videosRes = await fetch(
-      `https://youtube.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=10`,
+      `https://youtube.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50`,
       { headers: { Authorization: `Bearer ${accessToken}` } }
     );
     const videosData = await videosRes.json();
     const videoItems = videosData.items || [];
-    const recentVideoTitles = videoItems.map(v => v.snippet.title).join(', ') || 'None';
+    const videoTitles = videoItems.map(v => v.snippet.title).filter(Boolean);
+    const recentVideoTitles = videoTitles.join(', ') || 'None';
+    const channelDescription = (channel.snippet.description || '').slice(0, 1000);
 
     // Fetch per-video view counts because channel-level viewCount can be 0 or stale
     let totalViewCount = viewCount;
@@ -78,6 +80,7 @@ export async function POST(request) {
       You are an elite YouTube strategist. Analyze this YouTube channel with brutal honesty and specific actionable insight.
       CHANNEL TITLE: ${channel.snippet.title}
       HANDLE: ${channel.snippet.customUrl || 'Unknown'}
+      CHANNEL DESCRIPTION: ${channelDescription || 'None provided'}
       SUBSCRIBERS: ${subCount}
       TOTAL VIEWS: ~${totalViewCount}
       WATCH TIME HOURS (lifetime): ~${watchTimeHours}
@@ -115,6 +118,11 @@ export async function POST(request) {
       views: totalViewCount,
       watchTimeHours: watchTimeHours || Number(resultData.extractedStats?.watchTimeHours) || 0,
       videos: videoCount,
+    };
+    resultData.channelMeta = {
+      title: channel.snippet.title || '',
+      description: channelDescription,
+      videoTitles,
     };
 
     const newAnalysis = new Analysis({ userId: user.id, ...resultData });

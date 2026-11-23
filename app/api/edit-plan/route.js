@@ -213,7 +213,7 @@ const generateEditPlanWithXai = async (messages) => {
       Authorization: `Bearer ${process.env.XAI_API_KEY}`,
     },
     body: JSON.stringify({
-      model: process.env.XAI_MODEL || 'grok-3-mini',
+      model: process.env.XAI_MODEL || 'grok-4.7',
       messages,
       temperature: 0.65,
       response_format: { type: 'json_object' },

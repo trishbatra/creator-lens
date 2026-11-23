@@ -26,7 +26,8 @@ import { jsPDF } from 'jspdf';
 import ToggleGroup from '@/components/ui/ToggleGroup';
 import BeatCard from '@/components/ui/BeatCard';
 import ChecklistItem from '@/components/ui/ChecklistItem';
-import { CommentCard, SfxCard, StatCard, SubsCard } from '@/components/ui/FloatingStudio';
+import { CardFly, CommentCard, SfxCard, StatCard, SubsCard } from '@/components/ui/FloatingStudio';
+import { RecPulse } from '@/components/ui/MicroSignals';
 
 const cn = (...classes) => classes.filter(Boolean).join(' ');
 
@@ -219,7 +220,10 @@ const EditSection = ({ token, preloadScript }) => {
             transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
             className="max-w-2xl"
           >
-            <p className="label mb-4" style={{ color: 'var(--accent)' }}>.03  EDIT LAB</p>
+            <p className="label mb-4 flex items-center gap-3" style={{ color: 'var(--accent)' }}>
+              .03  EDIT LAB
+              <RecPulse size={9} />
+            </p>
             <h1
               className="font-display leading-none"
               style={{ fontSize: 'clamp(2.8rem, 6vw, 5rem)', color: 'var(--text-1)', lineHeight: 0.95 }}
@@ -380,25 +384,25 @@ const EditSection = ({ token, preloadScript }) => {
               <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                 className="relative grid min-h-[580px] place-items-center overflow-hidden rounded-xl p-8 text-center">
                 {/* Floating studio cards */}
-                <div className="pointer-events-none absolute left-4 top-10 hidden -rotate-6 lg:block">
-                  <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 5.6, repeat: Infinity, ease: 'easeInOut' }}>
+                <div className="pointer-events-none absolute left-4 top-10 hidden lg:block">
+                  <CardFly from="left" delay={0.2} rotate={-6} bob={10} duration={5.6}>
                     <SfxCard />
-                  </motion.div>
+                  </CardFly>
                 </div>
-                <div className="pointer-events-none absolute right-4 top-24 hidden rotate-6 lg:block">
-                  <motion.div animate={{ y: [0, -9, 0] }} transition={{ duration: 6.4, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}>
+                <div className="pointer-events-none absolute right-4 top-24 hidden lg:block">
+                  <CardFly from="right" delay={0.4} rotate={6} bob={9} duration={6.4}>
                     <StatCard />
-                  </motion.div>
+                  </CardFly>
                 </div>
-                <div className="pointer-events-none absolute bottom-10 left-8 hidden rotate-3 lg:block">
-                  <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }}>
+                <div className="pointer-events-none absolute bottom-10 left-8 hidden lg:block">
+                  <CardFly from="left" delay={0.6} rotate={3} bob={8} duration={6}>
                     <CommentCard />
-                  </motion.div>
+                  </CardFly>
                 </div>
-                <div className="pointer-events-none absolute bottom-16 right-8 hidden -rotate-3 lg:block">
-                  <motion.div animate={{ y: [0, -11, 0] }} transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut', delay: 2.1 }}>
+                <div className="pointer-events-none absolute bottom-16 right-8 hidden lg:block">
+                  <CardFly from="right" delay={0.8} rotate={-3} bob={11} duration={5.2}>
                     <SubsCard />
-                  </motion.div>
+                  </CardFly>
                 </div>
 
                 <div className="relative z-10 max-w-md">

@@ -33,6 +33,11 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
+  // Merge profile edits (e.g. a renamed user) into the cached user object
+  const updateUser = useCallback(patch => {
+    setUser(u => (u ? { ...u, ...patch } : u));
+  }, []);
+
   useEffect(() => {
     if (!token) return;
 
@@ -49,7 +54,7 @@ export const AuthProvider = ({ children }) => {
   }, [logout, token]);
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, token, login, logout, loading, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

@@ -227,6 +227,47 @@ export const SubsCard = () => {
   );
 };
 
+/* ── Entrance + idle float wrapper ──
+   The card swoops in from a side with a spring, lands, then keeps
+   bobbing forever. Mount-only (no whileInView) so it never replays
+   on state changes or scroll. */
+export const CardFly = ({
+  children,
+  from = 'left',
+  delay = 0,
+  rotate = 0,
+  bob = 11,
+  duration = 6,
+  className = '',
+  style = {},
+}) => {
+  const offX = from === 'left' ? -160 : from === 'right' ? 160 : 0;
+  const offY = from === 'up' ? -130 : from === 'down' ? 130 : 44;
+  return (
+    <motion.div
+      className={className}
+      style={style}
+      initial={{ opacity: 0, x: offX, y: offY, rotate: rotate + (from === 'right' ? 18 : -18), scale: 0.7 }}
+      animate={{ opacity: 1, x: 0, y: 0, rotate, scale: 1 }}
+      transition={{
+        delay,
+        type: 'spring',
+        stiffness: 68,
+        damping: 13,
+        mass: 1.05,
+        opacity: { delay, duration: 0.4, ease: 'easeOut' },
+      }}
+    >
+      <motion.div
+        animate={{ y: [0, -bob, 0] }}
+        transition={{ duration, repeat: Infinity, ease: 'easeInOut', delay: delay + 1.1 }}
+      >
+        {children}
+      </motion.div>
+    </motion.div>
+  );
+};
+
 /* ── Full floating composition ──
    Each card sits in a .parallax-layer (driven by --mx/--my CSS vars set
    by the parent's pointermove) and bobs on its own transform loop. */
@@ -244,43 +285,27 @@ const FloatingStudio = ({ className = '' }) => (
     />
 
     <div className="parallax-layer absolute left-[2%] top-[6%]" style={{ '--depth': 16 }}>
-      <motion.div
-        animate={{ y: [0, -12, 0] }}
-        transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut' }}
-        style={{ rotate: '-3deg' }}
-      >
+      <CardFly from="left" delay={0.15} rotate={-3} bob={12} duration={5.4}>
         <PlayerCard />
-      </motion.div>
+      </CardFly>
     </div>
 
     <div className="parallax-layer absolute right-[4%] top-[0%]" style={{ '--depth': 32 }}>
-      <motion.div
-        animate={{ y: [0, -9, 0] }}
-        transition={{ duration: 6.2, repeat: Infinity, ease: 'easeInOut', delay: 0.7 }}
-        style={{ rotate: '4deg' }}
-      >
+      <CardFly from="right" delay={0.35} rotate={4} bob={9} duration={6.2}>
         <StatCard />
-      </motion.div>
+      </CardFly>
     </div>
 
     <div className="parallax-layer absolute bottom-[4%] left-[14%]" style={{ '--depth': 38 }}>
-      <motion.div
-        animate={{ y: [0, -10, 0] }}
-        transition={{ duration: 5.8, repeat: Infinity, ease: 'easeInOut', delay: 1.3 }}
-        style={{ rotate: '2deg' }}
-      >
+      <CardFly from="left" delay={0.55} rotate={2} bob={10} duration={5.8}>
         <SfxCard />
-      </motion.div>
+      </CardFly>
     </div>
 
     <div className="parallax-layer absolute bottom-[14%] right-[2%]" style={{ '--depth': 24 }}>
-      <motion.div
-        animate={{ y: [0, -11, 0] }}
-        transition={{ duration: 6.6, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
-        style={{ rotate: '-4deg' }}
-      >
+      <CardFly from="right" delay={0.75} rotate={-4} bob={11} duration={6.6}>
         <IdeaCard />
-      </motion.div>
+      </CardFly>
     </div>
 
     <Starburst className="spin-slow absolute right-[30%] top-[38%] h-8 w-8 opacity-90" />

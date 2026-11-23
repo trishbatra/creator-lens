@@ -8,7 +8,11 @@ export async function POST(request) {
   try {
     const user = requireAuth(request);
 
-    const { existingShorts = [], existingLongForm = [], verdict = '', stats = {} } = await request.json();
+    const { existingShorts = [], existingLongForm = [], verdict = '', stats = {}, channelMeta = {} } = await request.json();
+
+    const titleList = Array.isArray(channelMeta.videoTitles)
+      ? channelMeta.videoTitles.filter(Boolean).slice(0, 40)
+      : [];
 
     const avoidBlock = [
       ...existingShorts.map((t, i) => `  Short ${i + 1}: "${t}"`),
@@ -21,6 +25,9 @@ export async function POST(request) {
 
 CHANNEL CONTEXT:
 ${statsBlock}
+${channelMeta.title ? `CHANNEL NAME: ${channelMeta.title}` : ''}
+${channelMeta.description ? `CHANNEL DESCRIPTION: "${String(channelMeta.description).slice(0, 600)}"` : ''}
+${titleList.length > 0 ? `THE CHANNEL'S ACTUAL UPLOADED VIDEOS (this IS what the channel makes — new ideas must fit this niche):\n${titleList.map(t => `  • ${t}`).join('\n')}` : ''}
 ${verdict ? `CHANNEL VERDICT: ${verdict.slice(0, 400)}` : ''}
 
 IDEAS ALREADY ON SCREEN (do NOT repeat or closely resemble these):

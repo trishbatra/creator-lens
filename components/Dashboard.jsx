@@ -12,8 +12,6 @@ import {
   ChevronRight,
   Copy,
   Download,
-  Eye,
-  Film,
   History,
   Loader2,
   LogOut,
@@ -49,7 +47,7 @@ import MotionAtmosphere from '@/components/ui/MotionAtmosphere';
 import AmbientGlyphs from '@/components/ui/AmbientGlyphs';
 import RotatingWord from '@/components/ui/RotatingWord';
 import TiltCard from '@/components/ui/TiltCard';
-import { CommentCard, SfxCard, StatCard, SubsCard } from '@/components/ui/FloatingStudio';
+import { CardFly, CommentCard, SfxCard, StatCard, SubsCard } from '@/components/ui/FloatingStudio';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import { Starburst } from '@/components/ui/Doodles';
 import ScriptModal, { stripMarkdown } from '@/components/ScriptModal';
@@ -105,7 +103,6 @@ const Dashboard = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [history, setHistory] = useState([]);
   const [historyPage, setHistoryPage] = useState(1);
-  const [expandedAudits, setExpandedAudits] = useState({});
 
   const [verdictExpanded, setVerdictExpanded] = useState(false);
   const [activeIdea, setActiveIdea] = useState(null);
@@ -270,6 +267,7 @@ const Dashboard = () => {
           existingLongForm: (results.longForm || []).map(l => l.title),
           verdict: results.verdict || '',
           stats: results.extractedStats || {},
+          channelMeta: results.channelMeta || {},
         }),
       });
       const data = await res.json();
@@ -518,6 +516,7 @@ const Dashboard = () => {
           setActiveTab('edit');
           closeScriptModal();
         }}
+        token={token}
       />
 
       {/* ─────────────────── STICKY NAV ─────────────────── */}
@@ -581,16 +580,26 @@ const Dashboard = () => {
                 Export
               </button>
             )}
-            <div
-              className="hidden rounded-lg px-3 py-2 font-mono text-xs font-semibold sm:block"
+            <button
+              onClick={() => router.push('/profile')}
+              className="hidden rounded-lg px-3 py-2 font-mono text-xs font-semibold transition-all duration-150 sm:block"
               style={{
                 border: '1px solid var(--border)',
                 background: 'var(--surface-2)',
                 color: 'var(--text-3)',
               }}
+              onMouseEnter={e => {
+                e.currentTarget.style.color = 'var(--text-1)';
+                e.currentTarget.style.borderColor = 'var(--border-strong)';
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.color = 'var(--text-3)';
+                e.currentTarget.style.borderColor = 'var(--border)';
+              }}
+              title="Your profile"
             >
               {user?.name ? `Hi, ${user.name.split(' ')[0]}` : 'Creator'}
-            </div>
+            </button>
             <button
               onClick={logout}
               className="grid h-9 w-9 place-items-center rounded-lg transition-all duration-150"
@@ -687,37 +696,25 @@ const Dashboard = () => {
               <p className="label mb-6">.01</p>
 
               {/* Floating product cards flanking the headline */}
-              <div className="pointer-events-none absolute -left-40 top-10 hidden -rotate-6 xl:block">
-                <motion.div
-                  animate={{ y: [0, -11, 0] }}
-                  transition={{ duration: 5.6, repeat: Infinity, ease: 'easeInOut' }}
-                >
+              <div className="pointer-events-none absolute -left-40 top-10 hidden xl:block">
+                <CardFly from="left" delay={0.3} rotate={-6} bob={11} duration={5.6}>
                   <SfxCard />
-                </motion.div>
+                </CardFly>
               </div>
-              <div className="pointer-events-none absolute -right-36 top-28 hidden rotate-6 xl:block">
-                <motion.div
-                  animate={{ y: [0, -9, 0] }}
-                  transition={{ duration: 6.4, repeat: Infinity, ease: 'easeInOut', delay: 0.9 }}
-                >
+              <div className="pointer-events-none absolute -right-36 top-28 hidden xl:block">
+                <CardFly from="right" delay={0.5} rotate={6} bob={9} duration={6.4}>
                   <StatCard />
-                </motion.div>
+                </CardFly>
               </div>
-              <div className="pointer-events-none absolute -left-48 top-56 hidden rotate-3 xl:block">
-                <motion.div
-                  animate={{ y: [0, -10, 0] }}
-                  transition={{ duration: 6.8, repeat: Infinity, ease: 'easeInOut', delay: 1.6 }}
-                >
+              <div className="pointer-events-none absolute -left-48 top-56 hidden xl:block">
+                <CardFly from="left" delay={0.7} rotate={3} bob={10} duration={6.8}>
                   <CommentCard />
-                </motion.div>
+                </CardFly>
               </div>
-              <div className="pointer-events-none absolute -right-40 top-72 hidden -rotate-3 xl:block">
-                <motion.div
-                  animate={{ y: [0, -8, 0] }}
-                  transition={{ duration: 5.9, repeat: Infinity, ease: 'easeInOut', delay: 2.2 }}
-                >
+              <div className="pointer-events-none absolute -right-40 top-72 hidden xl:block">
+                <CardFly from="right" delay={0.9} rotate={-3} bob={8} duration={5.9}>
                   <SubsCard />
-                </motion.div>
+                </CardFly>
               </div>
 
               <motion.div variants={staggered} className="relative leading-none">
@@ -1098,133 +1095,96 @@ const Dashboard = () => {
                   )}
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2">
+                {/* Session log — a tape timeline, not a stack of boxes */}
+                <div className="relative">
+                  <div
+                    className="pointer-events-none absolute bottom-4 left-[5px] top-4 w-px"
+                    style={{ background: 'var(--border-strong)' }}
+                  />
                   {history.slice((historyPage - 1) * 4, historyPage * 4).map((item, index) => {
                     const auditKey = item._id || `${historyPage}-${index}`;
-                    const isExpanded = !!expandedAudits[auditKey];
                     const isChannel = item.extractedStats?.subscribers > 0;
+                    const nodeColor = isChannel ? 'var(--accent)' : 'var(--accent-3)';
+                    const stats = item.extractedStats || {};
+                    const statPairs = [
+                      ['subs', stats.subscribers],
+                      ['videos', stats.videos],
+                      ['views', stats.views],
+                    ].filter(([label, v]) => v !== undefined && (label !== 'views' || v > 0));
                     return (
-                      <motion.div
+                      <div
                         key={auditKey}
-                        whileHover={{ y: -4 }}
-                        transition={{ duration: 0.25, ease: [0.25, 1, 0.5, 1] }}
                         onClick={() => viewPastAnalysis(item)}
                         role="button"
                         tabIndex={0}
                         onKeyDown={e => { if (e.key === 'Enter') viewPastAnalysis(item); }}
-                        className="group relative flex w-full cursor-pointer flex-col rounded-2xl p-5 text-left"
-                        style={{
-                          background: 'var(--surface)',
-                          border: '1px solid var(--border)',
-                          transition: 'border-color 0.2s ease',
-                        }}
-                        onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(255,51,51,0.32)')}
-                        onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
+                        className="group relative cursor-pointer py-5 pl-9 pr-2 transition-all duration-200 hover:pl-11 hover:bg-[var(--fill-1)]"
+                        style={{ borderBottom: '1px solid var(--border)' }}
                       >
-                        {/* Header */}
-                        <div className="mb-4 flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div
-                              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
-                              style={{
-                                background: isChannel ? 'rgba(255,51,51,0.1)' : 'var(--surface-3)',
-                                color: isChannel ? 'var(--accent)' : 'var(--text-3)',
-                              }}
-                            >
-                              <Activity className="h-4 w-4" />
-                            </div>
-                            <div>
-                              <p className="font-mono text-sm font-bold" style={{ color: 'var(--text-1)' }}>
-                                {isChannel ? 'Channel Audit' : 'Screenshot Audit'}
-                              </p>
-                              <p className="mt-0.5 font-mono text-[9px] uppercase tracking-widest" style={{ color: 'var(--text-3)' }}>
-                                {new Date(item.date).toLocaleDateString('en-US', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  year: 'numeric',
-                                })}
-                              </p>
-                            </div>
-                          </div>
-                          <ArrowRight
-                            className="h-4 w-4 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[var(--accent)]"
-                            style={{ color: 'var(--text-4)' }}
+                        {/* REC node on the tape line */}
+                        <span className="absolute left-0 top-7 grid h-[11px] w-[11px] place-items-center">
+                          <span
+                            className="absolute h-full w-full rounded-full opacity-0 transition-opacity duration-200 group-hover:animate-ping group-hover:opacity-50"
+                            style={{ background: nodeColor }}
                           />
-                        </div>
+                          <span
+                            className="relative h-[7px] w-[7px] rounded-full transition-transform duration-200 group-hover:scale-125"
+                            style={{ background: nodeColor, boxShadow: `0 0 10px ${isChannel ? 'rgba(255,51,51,0.6)' : 'rgba(123,97,255,0.6)'}` }}
+                          />
+                        </span>
 
-                        {/* Stats */}
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[11px] font-bold">
-                          {item.extractedStats?.subscribers !== undefined && (
-                            <span className="flex items-center gap-1.5" style={{ color: 'var(--text-2)' }}>
-                              <Users className="h-3 w-3 shrink-0" style={{ color: 'var(--accent)' }} />
-                              {Number(item.extractedStats.subscribers).toLocaleString()} subs
-                            </span>
-                          )}
-                          {item.extractedStats?.videos !== undefined && (
-                            <span className="flex items-center gap-1.5" style={{ color: 'var(--text-2)' }}>
-                              <Film className="h-3 w-3 shrink-0" style={{ color: 'var(--accent-2)' }} />
-                              {Number(item.extractedStats.videos).toLocaleString()} videos
-                            </span>
-                          )}
-                          {item.extractedStats?.views !== undefined && item.extractedStats.views > 0 && (
-                            <span className="flex items-center gap-1.5" style={{ color: 'var(--text-2)' }}>
-                              <Eye className="h-3 w-3 shrink-0" style={{ color: 'var(--accent-3)' }} />
-                              {Number(item.extractedStats.views).toLocaleString()} views
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Verdict + read more */}
-                        {item.verdict && (
-                          <div className="mt-4 flex-1">
-                            <p
-                              className={cn('text-xs leading-5 transition-all duration-200', !isExpanded && 'line-clamp-3')}
-                              style={{ color: 'var(--text-2)' }}
-                            >
-                              {item.verdict}
+                        {/* Type · date · arrow */}
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <p className="font-mono text-sm font-bold" style={{ color: 'var(--text-1)' }}>
+                              {isChannel ? 'Channel Audit' : 'Screenshot Audit'}
                             </p>
-                            {item.verdict.length > 170 && (
-                              <button
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  setExpandedAudits(prev => ({ ...prev, [auditKey]: !isExpanded }));
-                                }}
-                                className="mt-2 flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.12em] transition-colors"
-                                style={{ color: 'var(--accent)' }}
-                                onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-1)')}
-                                onMouseLeave={e => (e.currentTarget.style.color = 'var(--accent)')}
-                              >
-                                {isExpanded ? 'Show less' : 'Read more'}
-                                <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', isExpanded && 'rotate-180')} />
-                              </button>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Footer */}
-                        <div className="mt-4 flex items-center justify-between pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-                          <div className="flex items-center gap-3 font-mono text-[9px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-3)' }}>
-                            {item.shorts?.length > 0 && (
-                              <span className="flex items-center gap-1">
-                                <Sparkles className="h-3 w-3" style={{ color: 'var(--accent)' }} />
-                                {item.shorts.length} shorts
-                              </span>
-                            )}
-                            {item.longForm?.length > 0 && (
-                              <span className="flex items-center gap-1">
-                                <Play className="h-3 w-3" style={{ color: 'var(--accent-3)' }} />
-                                {item.longForm.length} long-form
-                              </span>
+                            <p className="font-mono text-[9px] uppercase tracking-widest" style={{ color: 'var(--text-3)' }}>
+                              {new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                            </p>
+                            {(item.shorts?.length > 0 || item.longForm?.length > 0) && (
+                              <p className="font-mono text-[9px] uppercase tracking-widest" style={{ color: 'var(--text-4)' }}>
+                                {[
+                                  item.shorts?.length > 0 && `${item.shorts.length} shorts`,
+                                  item.longForm?.length > 0 && `${item.longForm.length} long-form`,
+                                ].filter(Boolean).join(' · ')}
+                              </p>
                             )}
                           </div>
                           <span
-                            className="rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold transition-all duration-200 group-hover:text-white"
-                            style={{ border: '1px solid var(--border)', color: 'var(--text-3)' }}
+                            className="flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] transition-all duration-200"
+                            style={{ color: 'var(--text-4)' }}
                           >
-                            Open audit →
+                            <span className="opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:text-[var(--accent)]">
+                              Open audit
+                            </span>
+                            <ArrowRight className="h-4 w-4 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[var(--accent)]" />
                           </span>
                         </div>
-                      </motion.div>
+
+                        {/* Editorial stat numbers */}
+                        {statPairs.length > 0 && (
+                          <div className="mt-3 flex flex-wrap items-baseline gap-x-8 gap-y-2">
+                            {statPairs.map(([label, value]) => (
+                              <span key={label} className="flex items-baseline gap-2">
+                                <span className="font-display text-2xl leading-none" style={{ color: 'var(--text-1)' }}>
+                                  {Number(value).toLocaleString()}
+                                </span>
+                                <span className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--text-3)' }}>
+                                  {label}
+                                </span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Verdict teaser */}
+                        {item.verdict && (
+                          <p className="mt-3 line-clamp-2 max-w-3xl text-xs leading-5" style={{ color: 'var(--text-3)' }}>
+                            {item.verdict}
+                          </p>
+                        )}
+                      </div>
                     );
                   })}
                 </div>

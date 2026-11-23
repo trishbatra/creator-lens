@@ -87,19 +87,19 @@ const TimerGlyph = props => (
 
 /* [Glyph, top, left, size(px), color, depth(float px), duration, rotate] */
 const GLYPHS = [
-  [PlayGlyph,   '12%', '4%',  44, 'var(--ghost-1)',          14, 17, -8],
-  [SparkGlyph,  '26%', '92%', 30, 'rgba(255,51,51,0.16)',    18, 14, 12],
-  [WaveGlyph,   '62%', '3%',  52, 'rgba(200,255,71,0.14)',   12, 19, 6],
-  [BellGlyph,   '78%', '91%', 36, 'var(--ghost-1)',          16, 16, -10],
-  [RecGlyph,    '7%',  '70%', 30, 'rgba(255,51,51,0.13)',    12, 21, 0],
-  [HeartGlyph,  '88%', '34%', 30, 'rgba(123,97,255,0.18)',   15, 18, 9],
-  [SparkGlyph,  '46%', '96%', 20, 'var(--ghost-2)',          10, 13, -14],
-  [ThumbGlyph,  '34%', '2%',  36, 'var(--ghost-1)',          14, 20, 7],
-  [CameraGlyph, '90%', '74%', 44, 'var(--ghost-1)',          13, 18, -6],
-  [CcGlyph,     '5%',  '38%', 38, 'var(--ghost-2)',          11, 22, 4],
-  [SubBtnGlyph, '70%', '94%', 48, 'rgba(255,51,51,0.12)',    14, 19, 8],
-  [TimerGlyph,  '92%', '8%',  32, 'rgba(200,255,71,0.12)',   12, 17, -9],
-  [PlayGlyph,   '52%', '1%',  24, 'var(--ghost-2)',          10, 15, 11],
+  [PlayGlyph,   '12%', '4%',  44, 'var(--ghost-1)',     14, 17, -8],
+  [SparkGlyph,  '26%', '92%', 30, 'var(--glyph-red)',   18, 14, 12],
+  [WaveGlyph,   '62%', '3%',  52, 'var(--glyph-lime)',  12, 19, 6],
+  [BellGlyph,   '78%', '91%', 36, 'var(--ghost-1)',     16, 16, -10],
+  [RecGlyph,    '7%',  '70%', 30, 'var(--glyph-red)',   12, 21, 0],
+  [HeartGlyph,  '88%', '34%', 30, 'var(--glyph-purple)', 15, 18, 9],
+  [SparkGlyph,  '46%', '96%', 20, 'var(--ghost-2)',     10, 13, -14],
+  [ThumbGlyph,  '34%', '2%',  36, 'var(--ghost-1)',     14, 20, 7],
+  [CameraGlyph, '90%', '74%', 44, 'var(--ghost-1)',     13, 18, -6],
+  [CcGlyph,     '5%',  '38%', 38, 'var(--ghost-2)',     11, 22, 4],
+  [SubBtnGlyph, '70%', '94%', 48, 'var(--glyph-red)',   14, 19, 8],
+  [TimerGlyph,  '92%', '8%',  32, 'var(--glyph-lime)',  12, 17, -9],
+  [PlayGlyph,   '52%', '1%',  24, 'var(--ghost-2)',     10, 15, 11],
 ];
 
 const AmbientGlyphs = () => (

@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
+  Bookmark,
+  BookmarkCheck,
   Check,
   ChevronDown,
   Copy,
@@ -27,8 +29,8 @@ import { AuthContext } from '@/components/providers/AuthProvider';
 import BrandMark from '@/components/ui/BrandMark';
 import MotionAtmosphere from '@/components/ui/MotionAtmosphere';
 import AmbientGlyphs from '@/components/ui/AmbientGlyphs';
-import Equalizer from '@/components/ui/Equalizer';
-import { CommentCard } from '@/components/ui/FloatingStudio';
+import { TimelineTicks, WaveDraw } from '@/components/ui/MicroSignals';
+import { CardFly, CommentCard } from '@/components/ui/FloatingStudio';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import { ScribbleUnderline, Starburst } from '@/components/ui/Doodles';
 import ScriptModal from '@/components/ScriptModal';
@@ -175,9 +177,21 @@ const IdeasPage = () => {
   useEffect(() => {
     try {
       const stored = sessionStorage.getItem('ideasSetupData');
-      if (stored) setChannelData(JSON.parse(stored));
+      if (stored) {
+        setChannelData(JSON.parse(stored));
+        return;
+      }
     } catch {}
-  }, []);
+    // Came here directly — fall back to the latest audit so ideas still know the channel
+    if (!token) return;
+    fetch('/api/history', { headers: { Authorization: `Bearer ${token}` } })
+      .then(res => (res.ok ? res.json() : []))
+      .then(history => {
+        const latest = history?.[0];
+        if (latest) setChannelData({ results: latest, stats: latest.extractedStats || {} });
+      })
+      .catch(() => {});
+  }, [token]);
 
   const channelStats = channelData.stats || {};
   const channelVerdict = channelData.results?.verdict || '';
@@ -237,6 +251,31 @@ const IdeasPage = () => {
     setTimeout(() => setToast(null), 4000);
   };
 
+  const [savedTitles, setSavedTitles] = useState(() => new Set());
+  const saveIdea = async item => {
+    try {
+      const res = await fetch('/api/saved', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          kind: 'idea',
+          title: item.title,
+          content: item.reasoning || '',
+          vibe: item.vibe || '',
+          ideaType: item.type || '',
+        }),
+      });
+      if (res.ok) {
+        setSavedTitles(prev => new Set(prev).add(item.title));
+        showToast('Saved — find it on your profile ✦');
+      } else {
+        showToast('Could not save that one. Try again.');
+      }
+    } catch {
+      showToast('Could not save that one. Try again.');
+    }
+  };
+
   const [activeIdea, setActiveIdea] = useState(null);
   const [hookOptions, setHookOptions] = useState(null);
   const [selectedHook, setSelectedHook] = useState(null);
@@ -284,6 +323,7 @@ const IdeasPage = () => {
           country: setup.country === 'Other' && customCountry.trim() ? customCountry.trim() : setup.country,
           verdict: channelVerdict,
           stats: channelStats,
+          channelMeta: channelData.results?.channelMeta || {},
         }),
       });
       const data = await res.json();
@@ -427,6 +467,7 @@ const IdeasPage = () => {
         copyToClipboard={copyToClipboard}
         copied={copied}
         onGoToEdit={() => router.push('/dashboard')}
+        token={token}
       />
 
       {/* ── Header ── */}
@@ -442,6 +483,16 @@ const IdeasPage = () => {
           <BrandMark compact />
           <div className="flex items-center gap-3">
             <ThemeToggle />
+            <button
+              onClick={() => router.push('/profile')}
+              className="flex items-center gap-1.5 font-mono text-xs font-semibold transition-colors"
+              style={{ color: 'var(--text-3)' }}
+              onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-1)')}
+              onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-3)')}
+            >
+              <Bookmark className="h-3.5 w-3.5" />
+              Profile
+            </button>
             <button
               onClick={() => router.push('/dashboard')}
               className="flex items-center gap-1.5 font-mono text-xs font-semibold transition-colors"
@@ -467,17 +518,14 @@ const IdeasPage = () => {
           >
             <div className="min-w-0">
               <motion.div variants={setupReveal} className="relative mb-8">
-                <div className="pointer-events-none absolute right-0 top-2 hidden rotate-3 lg:block">
-                  <motion.div
-                    animate={{ y: [0, -10, 0] }}
-                    transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-                  >
+                <div className="pointer-events-none absolute right-0 top-2 hidden lg:block">
+                  <CardFly from="right" delay={0.3} rotate={3} bob={10} duration={6}>
                     <CommentCard />
-                  </motion.div>
+                  </CardFly>
                 </div>
                 <p className="label mb-4 flex items-center gap-3">
                   .01 SETUP
-                  <Equalizer bars={5} className="text-[var(--accent)]" style={{ height: 11 }} />
+                  <WaveDraw width={44} className="text-[var(--accent)]" />
                 </p>
                 <h1
                   className="font-display gradient-text-red leading-none"
@@ -503,7 +551,7 @@ const IdeasPage = () => {
                 className="glass-panel-strong interactive-card overflow-hidden rounded-3xl p-5 sm:p-6"
                 style={{ border: '1px solid var(--border)' }}
               >
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <p className="font-mono text-sm font-bold" style={{ color: 'var(--text-1)' }}>
                       Idea brief
@@ -822,7 +870,7 @@ const IdeasPage = () => {
             <div>
               <p className="label mb-3 flex items-center gap-3">
                 .02 IDEAS
-                <Equalizer bars={4} className="text-[var(--accent)]" style={{ height: 10 }} />
+                <TimelineTicks className="text-[var(--accent)]" />
               </p>
               <h1
                 className="font-display relative inline-block leading-none"
@@ -1054,6 +1102,32 @@ const IdeasPage = () => {
                               >
                                 <PenLine className="h-3 w-3" />
                                 Write script
+                              </button>
+                              <button
+                                onClick={() => saveIdea(item)}
+                                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-all duration-150"
+                                style={
+                                  savedTitles.has(item.title)
+                                    ? { border: `1px solid ${accentBorder}`, color: accentColor, background: accentBg }
+                                    : { border: '1px solid var(--border)', color: 'var(--text-3)' }
+                                }
+                                onMouseEnter={e => {
+                                  if (savedTitles.has(item.title)) return;
+                                  e.currentTarget.style.borderColor = 'var(--border-strong)';
+                                  e.currentTarget.style.color = 'var(--text-1)';
+                                }}
+                                onMouseLeave={e => {
+                                  if (savedTitles.has(item.title)) return;
+                                  e.currentTarget.style.borderColor = 'var(--border)';
+                                  e.currentTarget.style.color = 'var(--text-3)';
+                                }}
+                                title={savedTitles.has(item.title) ? 'Saved to profile' : 'Save to profile'}
+                              >
+                                {savedTitles.has(item.title) ? (
+                                  <BookmarkCheck className="h-3 w-3" />
+                                ) : (
+                                  <Bookmark className="h-3 w-3" />
+                                )}
                               </button>
                               <button
                                 onClick={() => navigator.clipboard.writeText(item.title).catch(() => {})}

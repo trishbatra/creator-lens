@@ -18,6 +18,7 @@ export async function POST(request) {
       shortsCount = 6,
       longCount = 6,
       vibes = [],
+      channelMeta = {},
     } = await request.json();
 
     const requestedVibes = vibes.length > 0 ? vibes : ['mind-blowing', 'science'];
@@ -54,10 +55,24 @@ export async function POST(request) {
 
     const statsBlock = `Subscribers: ${stats.subscribers || '?'}, Views: ${stats.views || '?'}, Videos: ${stats.videos || '?'}`;
 
+    const titleList = Array.isArray(channelMeta.videoTitles)
+      ? channelMeta.videoTitles.filter(Boolean).slice(0, 40)
+      : [];
+    const channelBlock = [
+      channelMeta.title ? `CHANNEL NAME: ${channelMeta.title}` : '',
+      channelMeta.description ? `CHANNEL DESCRIPTION: "${String(channelMeta.description).slice(0, 600)}"` : '',
+      titleList.length > 0
+        ? `THE CHANNEL'S ACTUAL UPLOADED VIDEOS (${titleList.length} titles — this IS what the channel makes):\n${titleList.map(t => `  • ${t}`).join('\n')}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
     const prompt = `You are a YouTube content strategist generating ideas for a ${language}-speaking creator.
 
 CHANNEL DATA:
 ${statsBlock}
+${channelBlock}
 ${verdict ? `AI CHANNEL ANALYSIS: "${verdict.slice(0, 600)}"` : ''}
 
 CREATOR SETUP:
@@ -96,7 +111,9 @@ Each Shorts idea = ONE specific fact, moment, or counterintuitive reveal complet
 ━━━ CHANNEL CONTEXT ━━━
 Use the AI analysis above to understand what this channel is struggling with and what's working. Ideas should address the channel's actual growth needs.
 
-CHANNEL NICHE RULE: If the AI analysis identifies a specific content niche (science facts, tech, finance, cooking, fitness, vlog, comedy, software, etc.), every idea MUST be directly relevant to that niche. A science-facts channel gets science/psychology/history fact ideas. A finance channel gets money/wealth ideas. A tech channel gets tech/software ideas. Do NOT generate generic unrelated viral topics that ignore what the channel actually makes. If no channel data is available, generate broadly relevant ideas.
+CHANNEL NICHE RULE: ${titleList.length > 0
+  ? `Read the channel's actual uploaded video titles above — THAT list defines the niche, tone, and title style this creator works in. Every idea MUST feel like it belongs on that same channel: same niche, same energy, a natural next upload. Do NOT generate ideas the channel's existing audience wouldn't expect. You may sharpen the format or hook style, but never abandon the niche.`
+  : `If the AI analysis identifies a specific content niche (science facts, tech, finance, cooking, fitness, vlog, comedy, software, etc.), every idea MUST be directly relevant to that niche. A science-facts channel gets science/psychology/history fact ideas. A finance channel gets money/wealth ideas. A tech channel gets tech/software ideas. Do NOT generate generic unrelated viral topics that ignore what the channel actually makes. If no channel data is available, generate broadly relevant ideas.`}
 
 ━━━ CONTENT VIBES (STRICT) ━━━
 The creator selected ONLY these vibes: ${vibeList}.

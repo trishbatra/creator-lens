@@ -6,6 +6,7 @@ export const metadata = { title: 'CreatorLens' };
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      
       <head>
         <script
           dangerouslySetInnerHTML={{

@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 
 /* Studio-stage atmosphere v2 — no blurry color blobs.
    Two swaying spotlight cones from the top corners, a soft horizon
-   glow behind the hero, the drifting grid, and the scanline.
+   glow behind the hero, and the drifting grid.
    All colors run through theme tokens so light mode works. */
 const MotionAtmosphere = ({ intensity = 'default' }) => {
   const dense = intensity === 'dense';
@@ -58,7 +58,6 @@ const MotionAtmosphere = ({ intensity = 'default' }) => {
       />
 
       <div className="motion-grid" />
-      <div className="motion-scanline" />
     </div>
   );
 };

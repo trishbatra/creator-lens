@@ -24,7 +24,7 @@ const BrandMark = ({ compact = false, inverse = false }) => (
     <div className="flex flex-col leading-none">
       <span
         className={cn(
-          'font-mono font-bold tracking-tight text-white leading-none',
+          'font-mono font-bold tracking-tight text-[var(--text-1)] leading-none',
           compact ? 'text-[14px]' : 'text-[15px]',
         )}
       >
